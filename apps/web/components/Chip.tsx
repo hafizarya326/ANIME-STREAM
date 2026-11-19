@@ -19,17 +19,17 @@ export function Chip({
 
   const colorStyles = {
     yellow: active
-      ? "bg-brand-yellow text-black border-black shadow-[2px_2px_0px_0px_#000000]"
-      : "bg-card text-slate-300 border-card-border hover:border-brand-yellow hover:text-white",
+      ? "bg-accent text-ink border-accent shadow-[3px_3px_0_0_#F2ECE0]"
+      : "bg-ink-2 text-muted border-line hover:border-accent hover:text-paper",
     cyan: active
-      ? "bg-brand-cyan text-black border-black shadow-[2px_2px_0px_0px_#000000]"
-      : "bg-card text-slate-300 border-card-border hover:border-brand-cyan hover:text-white",
+      ? "bg-paper text-ink border-paper shadow-[3px_3px_0_0_#FF3B4A]"
+      : "bg-ink-2 text-muted border-line hover:border-paper hover:text-paper",
     purple: active
-      ? "bg-brand-purple text-white border-black shadow-[2px_2px_0px_0px_#000000]"
-      : "bg-card text-slate-300 border-card-border hover:border-brand-purple hover:text-white",
+      ? "bg-ink-3 text-accent border-accent shadow-[3px_3px_0_0_#FF3B4A]"
+      : "bg-ink-2 text-muted border-line hover:border-accent hover:text-paper",
     neutral: active
-      ? "bg-white text-black border-black shadow-[2px_2px_0px_0px_#000000]"
-      : "bg-card text-slate-300 border-card-border hover:border-slate-500 hover:text-white",
+      ? "bg-paper text-ink border-paper shadow-[3px_3px_0_0_#FF3B4A]"
+      : "bg-ink-2 text-muted border-line hover:border-paper hover:text-paper",
   };
 
   const Component = isClickable ? "button" : "span";
@@ -38,7 +38,7 @@ export function Chip({
     <Component
       type={isClickable ? "button" : undefined}
       onClick={onClick}
-      className={`inline-flex items-center gap-1.5 rounded-lg border-2 px-3 py-1 text-xs font-bold transition-all duration-150 ${
+      className={`inline-flex items-center gap-1.5 rounded-[2px] border px-3 py-1.5 text-xs font-bold uppercase tracking-wider transition-all duration-150 ${
         colorStyles[color]
       } ${
         isClickable

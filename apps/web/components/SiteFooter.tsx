@@ -1,74 +1,104 @@
 import Link from "next/link";
-import { Zap, Heart, ShieldCheck, Film, ExternalLink } from "lucide-react";
+import { Film, ShieldCheck } from "lucide-react";
 import { SOURCES } from "../lib/api";
 
 export function SiteFooter() {
   return (
-    <footer className="mt-16 rounded-3xl border-3 border-black bg-card p-6 sm:p-8 shadow-brutal-lg">
-      <div className="grid gap-8 sm:grid-cols-2 lg:grid-cols-4">
-        {/* Brand */}
-        <div className="space-y-3 sm:col-span-2">
-          <div className="flex items-center gap-2.5">
-            <div className="grid h-8 w-8 place-items-center rounded-xl border-2 border-black bg-brand-yellow text-black shadow-brutal-sm">
-              <Zap className="h-4 w-4 fill-black" />
-            </div>
-            <span className="text-lg font-black uppercase tracking-wider text-white">
-              ANIME<span className="text-brand-yellow">-</span>STREAM
-            </span>
-          </div>
-          <p className="text-xs leading-relaxed text-slate-400 max-w-md">
-            Platform streaming anime berbasis Neo-Brutalist Dark UI dengan integrasi multi-source Express BFF. Menikmati tontonan berkualitas tinggi dengan player responsif, mirror switcher, dan subtitle Indonesia.
-          </p>
-          <div className="flex items-center gap-2 pt-1 text-xs font-bold text-slate-400">
-            <ShieldCheck className="h-4 w-4 text-brand-cyan" />
-            <span>Multi-Source Resilient Architecture</span>
-          </div>
-        </div>
+    <footer className="relative mt-20 overflow-hidden border-t-2 border-accent bg-ink-2 pb-16 md:pb-0">
+      <div
+        className="halftone halftone-fade-r pointer-events-none absolute inset-y-0 right-0 w-1/2 opacity-35"
+        aria-hidden="true"
+      />
 
-        {/* Upstream Providers */}
-        <div className="space-y-3">
-          <h4 className="text-xs font-black uppercase tracking-wider text-brand-yellow">
-            Sumber Upstream
-          </h4>
-          <ul className="space-y-2 text-xs font-semibold text-slate-300">
-            {SOURCES.map((source) => (
-              <li key={source.id}>
-                <Link
-                  href={`/?source=${source.id}`}
-                  className="inline-flex items-center gap-1.5 transition-colors hover:text-brand-yellow"
-                >
-                  <Film className="h-3.5 w-3.5 text-brand-cyan" />
-                  <span>{source.label}</span>
-                  <span className="rounded bg-black px-1.5 py-0.2 text-[9px] font-black uppercase text-slate-400">
-                    {source.badge}
-                  </span>
+      <div className="page-shell relative z-10 py-12">
+        <div className="grid gap-10 sm:grid-cols-2 lg:grid-cols-4">
+          {/* Brand Colophon */}
+          <div className="space-y-4 sm:col-span-2">
+            <div className="flex items-center gap-3">
+              <span
+                className="grid h-9 w-9 place-items-center bg-accent font-jp text-lg text-ink -rotate-3 shadow-[3px_3px_0_0_#F2ECE0]"
+                aria-hidden="true"
+              >
+                映
+              </span>
+              <div>
+                <div className="font-display text-2xl uppercase tracking-wider text-paper leading-none">
+                  ANIME<span className="text-accent">/</span>STREAM
+                </div>
+                <span className="label-jp text-[11px] text-accent">
+                  アニメ配信プラットフォーム
+                </span>
+              </div>
+            </div>
+
+            <p className="max-w-md text-xs leading-relaxed text-muted sm:text-sm">
+              Platform streaming anime Sub Indo berarsitektur multi-source Express BFF. Nikmati pemutar HLS/MP4 bergaya teater dengan perpindahan server mirror instan.
+            </p>
+
+            <div className="inline-flex items-center gap-2 border border-line bg-ink px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-muted">
+              <ShieldCheck className="h-4 w-4 text-accent" />
+              <span>Multi-Source Resilient Architecture</span>
+            </div>
+          </div>
+
+          {/* Navigation */}
+          <div className="space-y-3">
+            <h4 className="kicker text-accent">
+              Navigasi <span className="label-jp ml-1 text-muted font-normal">案内</span>
+            </h4>
+            <ul className="space-y-2.5 text-xs font-bold uppercase tracking-wider text-muted">
+              <li>
+                <Link href="/" className="hover:text-paper transition-colors">
+                  Beranda Ongoing
                 </Link>
               </li>
-            ))}
-          </ul>
+              <li>
+                <Link href="/schedule" className="hover:text-paper transition-colors">
+                  Jadwal Tayang WIB
+                </Link>
+              </li>
+              <li>
+                <Link href="/browse" className="hover:text-paper transition-colors">
+                  Jelajah & Genre
+                </Link>
+              </li>
+            </ul>
+          </div>
+
+          {/* Upstream Providers */}
+          <div className="space-y-3">
+            <h4 className="kicker text-accent">
+              Sumber Upstream <span className="label-jp ml-1 text-muted font-normal">配信元</span>
+            </h4>
+            <ul className="space-y-2.5 text-xs font-bold text-paper">
+              {SOURCES.map((source) => (
+                <li key={source.id}>
+                  <Link
+                    href={`/?source=${source.id}`}
+                    className="group inline-flex items-center gap-2 transition-colors hover:text-accent"
+                  >
+                    <Film className="h-3.5 w-3.5 text-accent" />
+                    <span className="uppercase tracking-wider">{source.label}</span>
+                    <span className="border border-line bg-ink px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider text-muted group-hover:border-accent group-hover:text-paper">
+                      {source.badge}
+                    </span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+          </div>
         </div>
 
-        {/* Tech Stack */}
-        <div className="space-y-3">
-          <h4 className="text-xs font-black uppercase tracking-wider text-brand-cyan">
-            Teknologi
-          </h4>
-          <ul className="space-y-1.5 text-xs text-slate-400 font-medium">
-            <li>Next.js 14 App Router</li>
-            <li>Express BFF Proxy</li>
-            <li>HLS.js & Native MP4 Stream</li>
-            <li>Tailwind Neo-Brutalist Tokens</li>
-          </ul>
+        <div className="mt-10 flex flex-col items-start justify-between gap-3 border-t border-line pt-6 text-xs text-muted sm:flex-row sm:items-center">
+          <p>
+            © {new Date().getFullYear()} ANIME-STREAM. Ink &amp; Shu Editorial UI.
+          </p>
+          <p className="font-mono text-[11px] uppercase tracking-widest text-muted">
+            Player Shortcuts: <span className="text-paper">SPACE</span> ·{" "}
+            <span className="text-paper">F</span> ·{" "}
+            <span className="text-paper">M</span>
+          </p>
         </div>
-      </div>
-
-      <div className="mt-8 flex flex-col items-center justify-between gap-3 border-t-2 border-black/80 pt-6 text-xs font-medium text-slate-500 sm:flex-row">
-        <p>
-          © {new Date().getFullYear()} ANIME-STREAM. Dikembangkan untuk keperluan eksperimen antarmuka streaming.
-        </p>
-        <p className="inline-flex items-center gap-1">
-          Dibuat dengan <Heart className="h-3.5 w-3.5 text-rose-500 fill-rose-500" /> & Neo-Brutalism
-        </p>
       </div>
     </footer>
   );

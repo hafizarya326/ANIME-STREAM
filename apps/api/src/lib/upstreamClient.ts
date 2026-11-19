@@ -1153,6 +1153,7 @@ const DAY_SLUG_MAP: Record<string, string> = {
   rabu: "wednesday",
   kamis: "thursday",
   jumat: "friday",
+  "jum'at": "friday",
   sabtu: "saturday",
   minggu: "sunday",
   monday: "monday",

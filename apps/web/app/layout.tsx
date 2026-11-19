@@ -1,12 +1,26 @@
 import type { Metadata } from "next";
-import { Space_Grotesk } from "next/font/google";
+import { Anton, DM_Sans, Dela_Gothic_One } from "next/font/google";
 import "../styles/globals.css";
 import { SiteHeader } from "../components/SiteHeader";
 import { SiteFooter } from "../components/SiteFooter";
 
-const font = Space_Grotesk({
+const displayFont = Anton({
+  weight: "400",
   subsets: ["latin"],
   variable: "--font-display",
+  display: "swap",
+});
+
+const bodyFont = DM_Sans({
+  subsets: ["latin"],
+  variable: "--font-body",
+  display: "swap",
+});
+
+const jpFont = Dela_Gothic_One({
+  weight: "400",
+  preload: false,
+  variable: "--font-jp",
   display: "swap",
 });
 
@@ -30,13 +44,19 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="id" className={`${font.variable} dark`}>
-      <body className="min-h-screen bg-[#0B0E14] text-slate-100 font-sans antialiased selection:bg-[#FFE600] selection:text-black">
-        <div className="mx-auto max-w-7xl px-3 py-4 sm:px-6 sm:py-8">
-          <SiteHeader />
-          <main className="mt-8 space-y-10">{children}</main>
-          <SiteFooter />
-        </div>
+    <html
+      lang="id"
+      className={`${displayFont.variable} ${bodyFont.variable} ${jpFont.variable} dark`}
+    >
+      <body className="min-h-screen bg-ink text-paper font-sans antialiased flex flex-col">
+        <a href="#main-content" className="skip-link">
+          Loncat ke konten
+        </a>
+        <SiteHeader />
+        <main id="main-content" className="flex-1 pb-20 md:pb-10">
+          {children}
+        </main>
+        <SiteFooter />
       </body>
     </html>
   );

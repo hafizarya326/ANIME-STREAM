@@ -9,7 +9,7 @@ interface DownloadListProps {
 export function DownloadList({ downloads }: DownloadListProps) {
   if (!downloads || downloads.length === 0) {
     return (
-      <div className="rounded-2xl border-2 border-black bg-card p-6 text-center text-sm font-medium text-slate-400 shadow-brutal">
+      <div className="panel p-6 text-center text-sm font-medium text-muted">
         Tautan unduhan tidak tersedia untuk episode ini.
       </div>
     );
@@ -24,43 +24,44 @@ export function DownloadList({ downloads }: DownloadListProps) {
   }, {});
 
   return (
-    <div className="rounded-2xl border-2 border-black bg-card p-5 shadow-brutal sm:p-6">
-      <div className="flex items-center gap-2.5 border-b-2 border-card-border pb-4">
-        <div className="grid h-8 w-8 place-items-center rounded-lg border-2 border-black bg-brand-yellow text-black shadow-[2px_2px_0px_0px_#000]">
+    <div className="panel p-5 sm:p-6">
+      <div className="flex items-center gap-3 border-b border-line pb-4">
+        <div className="grid h-9 w-9 shrink-0 place-items-center bg-accent text-ink">
           <Download className="h-4 w-4" />
         </div>
         <div>
-          <h3 className="text-base font-black uppercase text-white">
+          <div className="flex items-center gap-2">
+            <span className="label-jp text-[11px] text-accent">ダウンロード</span>
+            <span className="kicker text-muted">Offline</span>
+          </div>
+          <h3 className="font-display text-xl uppercase tracking-poster text-paper leading-none mt-0.5">
             Unduh Episode (Download Mirrors)
           </h3>
-          <p className="text-xs text-slate-400">
-            Pilih resolusi dan server penyimpanan yang diinginkan untuk menonton offline.
-          </p>
         </div>
       </div>
 
-      <div className="mt-4 space-y-4">
+      <div className="mt-4 space-y-3">
         {Object.entries(grouped).map(([quality, items]) => {
           const firstWithSize = items.find((i) => i.size);
           return (
             <div
               key={quality}
-              className="rounded-xl border-2 border-card-border bg-[#0d101a] p-3.5 transition-colors hover:border-slate-600"
+              className="border border-line bg-ink p-3.5 transition-colors hover:border-paper/40"
             >
-              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-card-border/60 pb-2.5 mb-3">
-                <div className="flex items-center gap-2">
-                  <span className="rounded-md border-2 border-black bg-brand-cyan px-2.5 py-0.5 text-xs font-black uppercase text-black shadow-[2px_2px_0px_0px_#000]">
+              <div className="mb-3 flex flex-wrap items-center justify-between gap-2 border-b border-line pb-2.5">
+                <div className="flex items-center gap-2.5">
+                  <span className="tag bg-accent text-ink font-display text-xs tracking-wider px-2.5 py-0.5">
                     {quality}
                   </span>
                   {firstWithSize?.size && (
-                    <span className="inline-flex items-center gap-1 text-xs font-bold text-slate-400">
-                      <HardDrive className="h-3 w-3 text-brand-yellow" />
+                    <span className="inline-flex items-center gap-1 font-mono text-xs font-bold text-muted">
+                      <HardDrive className="h-3.5 w-3.5 text-accent" />
                       {firstWithSize.size}
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] font-semibold text-slate-400">
-                  {items.length} server mirror
+                <span className="font-mono text-[11px] uppercase tracking-wider text-muted">
+                  {items.length} mirror
                 </span>
               </div>
 
@@ -73,7 +74,7 @@ export function DownloadList({ downloads }: DownloadListProps) {
                       href={dl.url}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="btn-brutal inline-flex items-center gap-1.5 rounded-lg border-black bg-card px-3 py-1.5 text-xs font-bold text-slate-200 hover:bg-brand-yellow hover:text-black transition-all"
+                      className="inline-flex min-h-[36px] items-center gap-1.5 border border-line bg-ink-2 px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-paper transition-all hover:border-accent hover:bg-accent hover:text-ink"
                     >
                       <span>{dl.provider || `Server ${idx + 1}`}</span>
                       <ExternalLink className="h-3 w-3" />

@@ -22,6 +22,7 @@ interface AnimeListWithLoadMoreProps {
   mode?: "listing" | "genre" | "browse";
   genreId?: string;
   browseQuery?: { status?: string; sort?: string; q?: string };
+  editorial?: boolean;
 }
 
 export function AnimeListWithLoadMore({
@@ -32,6 +33,7 @@ export function AnimeListWithLoadMore({
   mode = "listing",
   genreId,
   browseQuery,
+  editorial = true,
 }: AnimeListWithLoadMoreProps) {
   const [items, setItems] = useState<AnimeItem[]>(initialItems ?? []);
   const [pagination, setPagination] = useState<Pagination>(initialPagination);
@@ -101,39 +103,52 @@ export function AnimeListWithLoadMore({
     }
   }, [loading, pagination, query, source, mode, genreId, browseQuery]);
 
+  const useEditorialGrid = editorial && items.length >= 5;
+
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="rounded-xl border-2 border-black bg-black px-3 py-1.5 text-xs font-black uppercase text-brand-yellow shadow-brutal-sm">
-          {items.length} Judul Ditemukan
+        <div className="tag bg-accent text-ink font-display text-sm tracking-wider px-3 py-1">
+          {items.length} JUDUL
         </div>
         {pagination.totalPages && pagination.currentPage ? (
-          <span className="text-xs font-bold text-slate-400">
+          <span className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
             Halaman {pagination.currentPage}
-            {pagination.totalPages ? ` dari ${pagination.totalPages}` : ""}
+            {pagination.totalPages ? ` / ${pagination.totalPages}` : ""}
           </span>
         ) : null}
       </div>
 
-      <div className="grid grid-cols-2 gap-4 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 xl:grid-cols-5">
-        {items.map((anime) => (
-          <AnimeCard key={`${source}-${anime.id}`} anime={anime} source={source} />
+      <div
+        className={
+          useEditorialGrid
+            ? "editorial-grid"
+            : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 2xl:grid-cols-6"
+        }
+      >
+        {items.map((anime, idx) => (
+          <AnimeCard
+            key={`${source}-${anime.id}`}
+            anime={anime}
+            source={source}
+            ribbon={mode === "listing" && !query && idx < 3 ? "NEW" : undefined}
+          />
         ))}
       </div>
 
       {error && (
-        <div className="flex flex-wrap items-center justify-center gap-3 rounded-2xl border-2 border-dashed border-card-border p-4 text-xs font-semibold text-rose-400">
-          <span>{error}</span>
+        <div className="border border-dashed border-accent/60 bg-ink-2 p-4 text-center text-xs font-semibold text-accent">
+          {error}
         </div>
       )}
 
       {hasNext && (
-        <div className="flex justify-center">
+        <div className="flex justify-center pt-2">
           <button
             type="button"
             onClick={loadMore}
             disabled={loading}
-            className="btn-brutal inline-flex items-center gap-2 rounded-xl border-black bg-brand-yellow px-6 py-3 text-xs font-black uppercase text-black transition-all hover:bg-brand-yellowHover disabled:cursor-not-allowed disabled:opacity-60"
+            className="btn btn-primary"
           >
             {loading ? (
               <>
@@ -148,9 +163,13 @@ export function AnimeListWithLoadMore({
       )}
 
       {!hasNext && !error && (
-        <p className="text-center text-xs font-semibold text-slate-500">
-          Semua judul telah ditampilkan.
-        </p>
+        <div className="flex items-center justify-center gap-3 pt-2 text-xs font-bold uppercase tracking-widest text-muted">
+          <span className="h-px w-12 bg-line" aria-hidden="true" />
+          <span>
+            <span className="label-jp text-accent mr-1.5">終</span>· Semua Judul Ditampilkan
+          </span>
+          <span className="h-px w-12 bg-line" aria-hidden="true" />
+        </div>
       )}
     </div>
   );

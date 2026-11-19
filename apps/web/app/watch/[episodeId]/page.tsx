@@ -3,12 +3,9 @@ import type { Metadata } from "next";
 import {
   ChevronLeft,
   ChevronRight,
+  Download,
   Tv,
-  Film,
-  Sparkles,
-  ExternalLink,
   Layers,
-  ArrowLeft,
 } from "lucide-react";
 import { Badge } from "../../../components/Badge";
 import { Breadcrumbs } from "../../../components/Breadcrumbs";
@@ -63,7 +60,7 @@ export default async function WatchPage({ params, searchParams }: PageProps) {
 
   if (!episodeResult.data) {
     return (
-      <div className="space-y-6">
+      <div className="page-shell space-y-6 pt-6">
         <Breadcrumbs
           items={[
             { label: rawTitle || "Anime", href: "/" },
@@ -78,17 +75,14 @@ export default async function WatchPage({ params, searchParams }: PageProps) {
           }
           action={
             <div className="flex flex-wrap items-center justify-center gap-3">
-              <Link
-                href={`/?source=${source}`}
-                className="btn-brutal rounded-xl border-black bg-brand-yellow px-5 py-2.5 text-xs font-black uppercase text-black"
-              >
+              <Link href={`/?source=${source}`} className="btn btn-primary">
                 Kembali ke Beranda
               </Link>
               {SOURCES.filter((s) => s.id !== source).map((alt) => (
                 <Link
                   key={alt.id}
                   href={`/?source=${alt.id}`}
-                  className="btn-brutal rounded-xl border-black bg-card px-4 py-2.5 text-xs font-bold text-slate-200 hover:text-white"
+                  className="btn btn-dark"
                 >
                   Coba {alt.label}
                 </Link>
@@ -127,121 +121,159 @@ export default async function WatchPage({ params, searchParams }: PageProps) {
       )}`
     : null;
 
+  const isDownloadOnly =
+    source === "lendrive" &&
+    !episode.streaming.url &&
+    !episode.streaming.directUrl;
+
   return (
-    <div className="space-y-8">
-      <Breadcrumbs items={breadcrumbs} />
-
-      {episode.meta && <FallbackBanner meta={episode.meta} />}
-
-      {/* Header Info & Title */}
-      <div className="rounded-2xl border-2 border-black bg-card p-5 shadow-brutal sm:p-6">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="space-y-1.5">
-            <div className="flex flex-wrap items-center gap-2">
-              <Badge variant="yellow">{source}</Badge>
-              {episode.streaming.format && (
-                <span className="rounded-md border-2 border-black bg-black px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-brand-cyan shadow-[1px_1px_0px_0px_#000]">
-                  {episode.streaming.isDirect ? "Direct MP4 / HLS" : "Iframe Stream"}
-                </span>
-              )}
-              {episode.server && episode.server.length > 0 && (
-                <span className="rounded-md border-2 border-black bg-[#131722] px-2 py-0.5 text-[10px] font-bold text-slate-300">
-                  {episode.server.reduce((sum, q) => sum + q.serverList.length, 0)} Server Mirror
-                </span>
-              )}
-            </div>
-
-            <h1 className="text-xl font-black uppercase tracking-tight text-white sm:text-2xl lg:text-3xl">
-              {episodeTitle}
-            </h1>
+    <div>
+      {/* Top Band: Dedicated Download Hub for Lendrive or Dark Theater for Streaming */}
+      <div className="border-b border-line bg-[#050507] pt-4 pb-8">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-10 space-y-4">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <Breadcrumbs items={breadcrumbs} />
+            {episode.animeId && (
+              <Link
+                href={parentAnimeHref}
+                className="btn btn-dark min-h-[36px] px-3 text-xs"
+              >
+                <Tv className="h-3.5 w-3.5 text-accent" />
+                <span>Detail Anime</span>
+              </Link>
+            )}
           </div>
 
-          {/* Quick link back to anime detail */}
-          {episode.animeId && (
+          {episode.meta && <FallbackBanner meta={episode.meta} />}
+
+          {/* Compact Header */}
+          <div className="flex flex-col gap-2 sm:flex-row sm:items-end sm:justify-between">
+            <div className="space-y-1.5">
+              <div className="flex flex-wrap items-center gap-2">
+                {isDownloadOnly ? (
+                  <span className="kicker text-accent">
+                    <span className="label-jp font-normal mr-1">ダウンロード</span>· Mode Unduhan (x265 / HEVC)
+                  </span>
+                ) : (
+                  <span className="kicker text-accent">
+                    <span className="label-jp font-normal mr-1">再生中</span>· Now Watching
+                  </span>
+                )}
+                <Badge variant="yellow">{source}</Badge>
+                {isDownloadOnly ? (
+                  <>
+                    <Badge variant="cyan">Download Only</Badge>
+                    <Badge variant="outline">
+                      {episode.downloads.length} Tautan Unduhan
+                    </Badge>
+                  </>
+                ) : (
+                  <>
+                    {episode.streaming.format && (
+                      <Badge variant="dark">
+                        {episode.streaming.isDirect ? "Direct MP4 / HLS" : "Iframe Stream"}
+                      </Badge>
+                    )}
+                    {episode.server && episode.server.length > 0 && (
+                      <Badge variant="outline">
+                        {episode.server.reduce((sum, q) => sum + q.serverList.length, 0)} Mirror
+                      </Badge>
+                    )}
+                  </>
+                )}
+              </div>
+
+              <h1 className="font-display text-2xl sm:text-3xl uppercase tracking-poster text-paper leading-tight">
+                {episodeTitle}
+              </h1>
+
+              {isDownloadOnly && (
+                <p className="inline-flex items-center gap-2 text-xs font-medium text-muted">
+                  <Download className="h-3.5 w-3.5 text-accent shrink-0" />
+                  <span>
+                    Lendrive menyediakan file unduhan x265/HEVC (tanpa stream). Pilih resolusi dan mirror di bawah untuk mengunduh episode ini.
+                  </span>
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Primary Content: Download Mirrors (Lendrive) or Video Player (Streaming sources) */}
+          {isDownloadOnly ? (
+            <DownloadList downloads={episode.downloads} />
+          ) : (
+            <VideoPlayer
+              streamUrl={episode.streaming.url}
+              directUrl={episode.streaming.directUrl}
+              format={episode.streaming.format}
+              title={episodeTitle}
+              source={source}
+              servers={episode.server}
+            />
+          )}
+
+          {/* Clear Episode Navigation Bar */}
+          <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:justify-between pt-1">
+            {prevHref ? (
+              <Link href={prevHref} className="btn btn-dark text-sm">
+                <ChevronLeft className="h-4 w-4" />
+                <span>Episode Sebelumnya</span>
+              </Link>
+            ) : (
+              <div className="inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 border border-line/50 bg-ink px-4 text-xs font-bold uppercase tracking-wider text-muted/40">
+                <ChevronLeft className="h-4 w-4" />
+                <span>Episode Pertama</span>
+              </div>
+            )}
+
             <Link
               href={parentAnimeHref}
-              className="btn-brutal inline-flex shrink-0 items-center gap-2 rounded-xl border-black bg-[#121622] px-4 py-2.5 text-xs font-bold text-slate-200 hover:text-brand-yellow hover:border-brand-yellow transition-all"
+              className="col-span-2 sm:col-span-1 btn btn-ghost text-sm"
             >
-              <Tv className="h-4 w-4 text-brand-yellow" />
-              <span>Detail Anime</span>
+              <Layers className="h-4 w-4" />
+              <span>Semua Episode</span>
             </Link>
-          )}
+
+            {nextHref ? (
+              <Link href={nextHref} className="btn btn-primary text-sm">
+                <span>Episode Berikutnya</span>
+                <ChevronRight className="h-4 w-4" />
+              </Link>
+            ) : (
+              <div className="inline-flex min-h-[44px] cursor-not-allowed items-center justify-center gap-2 border border-line/50 bg-ink px-4 text-xs font-bold uppercase tracking-wider text-muted/40">
+                <span>Episode Terbaru</span>
+                <ChevronRight className="h-4 w-4" />
+              </div>
+            )}
+          </div>
         </div>
       </div>
 
-      {/* Video Streaming Player */}
-      <section className="space-y-4">
-        <VideoPlayer
-          streamUrl={episode.streaming.url}
-          directUrl={episode.streaming.directUrl}
-          format={episode.streaming.format}
-          title={episodeTitle}
-          source={source}
-          servers={episode.server}
-        />
+      {/* Sibling Episodes & Download Mirrors */}
+      <div className="page-shell space-y-12 pt-10">
+        {episode.episodeList && episode.episodeList.length > 0 && (
+          <section className="space-y-6">
+            <SectionHeader
+              title="Daftar Episode Lengkap"
+              subtitle="Pindah ke episode lain tanpa meninggalkan halaman"
+              badge={`${episode.episodeList.length} EPS`}
+              jp="エピソード一覧"
+            />
+            <EpisodeList
+              episodes={episode.episodeList}
+              animeTitle={parentAnimeTitle}
+              source={source}
+              activeEpisodeId={decodedId}
+            />
+          </section>
+        )}
 
-        {/* Previous / Detail / Next Navigation Bar */}
-        <div className="grid grid-cols-2 gap-3 sm:flex sm:items-center sm:justify-between rounded-2xl border-2 border-black bg-card p-3 shadow-brutal sm:p-4">
-          {prevHref ? (
-            <Link
-              href={prevHref}
-              className="btn-brutal inline-flex items-center justify-center gap-2 rounded-xl border-black bg-[#121622] px-4 py-2.5 text-xs font-black uppercase text-white hover:bg-brand-yellow hover:text-black transition-all"
-            >
-              <ChevronLeft className="h-4 w-4" />
-              <span>Episode Sebelumnya</span>
-            </Link>
-          ) : (
-            <div className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-slate-900/60 px-4 py-2.5 text-xs font-bold text-slate-600">
-              <ChevronLeft className="h-4 w-4" />
-              <span>Episode Pertama</span>
-            </div>
-          )}
-
-          <Link
-            href={parentAnimeHref}
-            className="col-span-2 sm:col-span-1 btn-brutal inline-flex items-center justify-center gap-2 rounded-xl border-black bg-brand-yellow px-5 py-2.5 text-xs font-black uppercase text-black hover:bg-brand-yellowHover shadow-brutal-sm"
-          >
-            <Layers className="h-4 w-4 fill-black" />
-            <span>Semua Episode</span>
-          </Link>
-
-          {nextHref ? (
-            <Link
-              href={nextHref}
-              className="btn-brutal inline-flex items-center justify-center gap-2 rounded-xl border-black bg-[#121622] px-4 py-2.5 text-xs font-black uppercase text-white hover:bg-brand-yellow hover:text-black transition-all"
-            >
-              <span>Episode Berikutnya</span>
-              <ChevronRight className="h-4 w-4" />
-            </Link>
-          ) : (
-            <div className="inline-flex cursor-not-allowed items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-slate-900/60 px-4 py-2.5 text-xs font-bold text-slate-600">
-              <span>Episode Terbaru</span>
-              <ChevronRight className="h-4 w-4" />
-            </div>
-          )}
-        </div>
-      </section>
-
-      {/* Download Mirrors Section */}
-      <section>
-        <DownloadList downloads={episode.downloads} />
-      </section>
-
-      {/* Sibling Episodes Section (if available) */}
-      {episode.episodeList && episode.episodeList.length > 0 && (
-        <section className="space-y-4">
-          <SectionHeader
-            title="Daftar Episode Lengkap"
-            subtitle="Pindah ke episode lain tanpa meninggalkan halaman"
-            badge={`${episode.episodeList.length} EPS`}
-          />
-          <EpisodeList
-            episodes={episode.episodeList}
-            animeTitle={parentAnimeTitle}
-            source={source}
-          />
-        </section>
-      )}
+        {!isDownloadOnly && (
+          <section>
+            <DownloadList downloads={episode.downloads} />
+          </section>
+        )}
+      </div>
     </div>
   );
 }

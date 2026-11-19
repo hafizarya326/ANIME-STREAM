@@ -16,39 +16,46 @@ export function ErrorState({
   onRetry,
 }: ErrorStateProps) {
   return (
-    <div className="relative overflow-hidden rounded-3xl border-3 border-black bg-card p-8 text-center shadow-brutal-lg sm:p-12">
-      <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-2xl border-2 border-black bg-brand-coral text-white shadow-brutal">
-        <AlertTriangle className="h-8 w-8" />
-      </div>
+    <div className="panel relative overflow-hidden p-8 text-center sm:p-12">
+      <div className="speedlines pointer-events-none absolute inset-0" aria-hidden="true" />
 
-      <h3 className="mt-6 text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
-        {title}
-      </h3>
+      <div className="relative z-10 mx-auto max-w-lg">
+        <div className="mx-auto mb-4 flex items-center justify-center gap-3">
+          <div className="grid h-14 w-14 place-items-center border-2 border-accent bg-accent text-ink shadow-sticker-paper">
+            <AlertTriangle className="h-7 w-7" />
+          </div>
+          <span className="tag label-jp -rotate-3 border border-paper bg-ink text-accent">
+            エラー / ERROR
+          </span>
+        </div>
 
-      <p className="mx-auto mt-2 max-w-md text-sm font-medium leading-relaxed text-slate-300">
-        {message}
-      </p>
+        <h3 className="title-poster text-2xl sm:text-4xl text-paper">
+          {title}
+        </h3>
 
-      <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
-        {onRetry && (
-          <button
-            onClick={onRetry}
-            className="btn-brutal inline-flex items-center gap-2 rounded-xl bg-brand-yellow px-5 py-2.5 text-xs font-black uppercase text-black"
-          >
-            <RefreshCw className="h-4 w-4" />
-            Coba Lagi
-          </button>
-        )}
+        <p className="mx-auto mt-3 max-w-md text-sm font-medium leading-relaxed text-muted">
+          {message}
+        </p>
 
-        <Link
-          href="/"
-          className="btn-brutal inline-flex items-center gap-2 rounded-xl bg-[#0b0e14] border-black px-5 py-2.5 text-xs font-black uppercase text-white hover:text-brand-yellow"
-        >
-          <Home className="h-4 w-4" />
-          Ke Beranda
-        </Link>
+        <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+          {onRetry && (
+            <button
+              type="button"
+              onClick={onRetry}
+              className="btn btn-primary"
+            >
+              <RefreshCw className="h-4 w-4" />
+              <span>Coba Lagi</span>
+            </button>
+          )}
 
-        {action}
+          <Link href="/" className="btn btn-dark">
+            <Home className="h-4 w-4" />
+            <span>Ke Beranda</span>
+          </Link>
+
+          {action}
+        </div>
       </div>
     </div>
   );

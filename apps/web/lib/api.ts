@@ -1,6 +1,8 @@
-export type Source = "otakudesu" | "kuramanime" | "oploverz";
+export type Source = "otakudesu" | "kuramanime" | "oploverz" | "nekokun" | "lendrive";
 export const SOURCES: { id: Source; label: string; badge: string }[] = [
   { id: "otakudesu", label: "Otakudesu", badge: "Utama" },
+  { id: "nekokun", label: "Nekokun", badge: "Mirror+" },
+  { id: "lendrive", label: "Lendrive", badge: "x265 DL" },
   { id: "kuramanime", label: "Kuramanime", badge: "Alternatif" },
   { id: "oploverz", label: "Oploverz", badge: "Cadangan" },
 ];

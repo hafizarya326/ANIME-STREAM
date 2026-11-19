@@ -24,14 +24,14 @@ export function Pagination({
   if (prevDisabled && nextDisabled) return null;
 
   return (
-    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border-2 border-black bg-card p-4 shadow-brutal">
-      <div className="flex items-center gap-2">
-        <span className="rounded-lg border-2 border-black bg-black px-3 py-1 text-xs font-black uppercase tracking-wider text-brand-yellow shadow-[2px_2px_0px_0px_#000]">
-          Halaman {currentPage}
+    <div className="panel mt-6 flex flex-wrap items-center justify-between gap-4 p-4">
+      <div className="flex items-center gap-3">
+        <span className="tag bg-accent text-ink font-display text-sm tracking-wider px-3 py-1">
+          HALAMAN {currentPage}
         </span>
         {totalPages && (
-          <span className="text-xs font-bold text-slate-400">
-            dari total {totalPages} halaman
+          <span className="text-xs font-bold uppercase tracking-wider text-muted">
+            dari {totalPages} halaman
           </span>
         )}
       </div>
@@ -70,7 +70,7 @@ function PageButton({
 }) {
   if (disabled || !href) {
     return (
-      <span className="inline-flex cursor-not-allowed items-center gap-1.5 rounded-xl border-2 border-slate-800 bg-slate-900/60 px-4 py-2 text-xs font-bold text-slate-600">
+      <span className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-1.5 border border-line/60 bg-ink px-4 text-xs font-bold uppercase tracking-wider text-muted/40">
         {!reverse && icon}
         <span>{label}</span>
         {reverse && icon}
@@ -79,10 +79,7 @@ function PageButton({
   }
 
   return (
-    <Link
-      href={href}
-      className="btn-brutal inline-flex items-center gap-1.5 rounded-xl bg-card border-black px-4 py-2 text-xs font-black uppercase text-white hover:bg-brand-yellow hover:text-black transition-all"
-    >
+    <Link href={href} className="btn btn-dark text-sm">
       {!reverse && icon}
       <span>{label}</span>
       {reverse && icon}

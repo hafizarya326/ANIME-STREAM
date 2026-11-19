@@ -7,9 +7,15 @@ interface SafeImageProps {
   src: string | null;
   alt: string;
   className?: string;
+  loading?: "lazy" | "eager";
 }
 
-export function SafeImage({ src, alt, className }: SafeImageProps) {
+export function SafeImage({
+  src,
+  alt,
+  className,
+  loading = "lazy",
+}: SafeImageProps) {
   const [hasError, setHasError] = useState(false);
 
   useEffect(() => {
@@ -22,8 +28,9 @@ export function SafeImage({ src, alt, className }: SafeImageProps) {
     <img
       src={resolvedSrc}
       alt={alt}
+      aria-hidden={alt === "" ? true : undefined}
       className={className}
-      loading="lazy"
+      loading={loading}
       decoding="async"
       onError={() => setHasError(true)}
     />

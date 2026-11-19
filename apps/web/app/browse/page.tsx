@@ -105,7 +105,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
     : `Direktori anime dari upstream ${source} dengan filter yang didukung API`;
 
   return (
-    <div className="space-y-10">
+    <div className="page-shell space-y-10 pt-6 md:pt-8">
       {(results?.meta || genresResult?.data?.meta) && (
         <FallbackBanner
           meta={
@@ -118,7 +118,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
         />
       )}
 
-      <Suspense fallback={<div className="h-16 animate-pulse rounded-2xl bg-card border-2 border-black" />}>
+      <Suspense fallback={<div className="h-16 border border-line bg-ink-2 skeleton" />}>
         <SourceSwitcher currentSource={source} />
       </Suspense>
 
@@ -127,8 +127,9 @@ export default async function BrowsePage({ searchParams }: PageProps) {
           title={title}
           subtitle={subtitle}
           badge="Jelajah"
+          jp="ジャンル検索"
           action={
-            <div className="rounded-xl border-2 border-black bg-black px-3 py-1.5 text-xs font-black uppercase text-brand-yellow shadow-brutal-sm">
+            <div className="tag bg-accent text-ink font-display text-sm tracking-wider px-3 py-1">
               {pagination.totalPages ? `${pagination.totalPages} Halaman` : `${items.length} Judul`}
             </div>
           }
@@ -136,16 +137,16 @@ export default async function BrowsePage({ searchParams }: PageProps) {
 
         {/* Genre chips (only for sources exposing a genre list upstream) */}
         {filters.genreSupported ? (
-          <div className="space-y-3 rounded-2xl border-2 border-black bg-card p-4 shadow-brutal">
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-center gap-2 text-[10px] font-black uppercase tracking-widest text-brand-cyan">
+          <div className="panel space-y-3 p-4 sm:p-5">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <span className="flex items-center gap-2 text-[11px] font-extrabold uppercase tracking-widest text-accent">
                 <LayoutGrid className="h-4 w-4" />
                 Filter Genre {genres.length > 0 ? `(${genres.length})` : ""}
               </span>
               {(activeGenre || activeStatus || activeSort || activeQuery) && (
                 <a
                   href={`/browse?source=${source}`}
-                  className="inline-flex items-center gap-1 rounded-lg border-2 border-black bg-brand-cyan px-2.5 py-1 text-[10px] font-black uppercase text-black shadow-[2px_2px_0px_0px_#000] transition-all hover:-translate-y-0.5"
+                  className="inline-flex items-center gap-1 border border-paper bg-paper px-2.5 py-1 text-[10px] font-extrabold uppercase tracking-wider text-ink transition-colors hover:bg-accent hover:border-accent"
                 >
                   <X className="h-3 w-3" />
                   Hapus Semua Filter
@@ -153,13 +154,13 @@ export default async function BrowsePage({ searchParams }: PageProps) {
               )}
             </div>
             {genresResult?.error && !genres.length ? (
-              <p className="text-xs font-semibold text-rose-400">{genresResult.error}</p>
+              <p className="text-xs font-semibold text-accent">{genresResult.error}</p>
             ) : genres.length === 0 ? (
-              <p className="text-xs font-semibold text-slate-400">
+              <p className="text-xs font-semibold text-muted">
                 {genresResult?.data?.note ?? "Daftar genre tidak tersedia untuk sumber ini."}
               </p>
             ) : (
-              <div className="flex flex-wrap gap-2">
+              <div className="flex flex-wrap gap-1.5">
                 {genres.map((genre) => {
                   const isActive = genre.id === activeGenre;
                   return (
@@ -170,10 +171,10 @@ export default async function BrowsePage({ searchParams }: PageProps) {
                           ? buildHref(currentParams, { genre: undefined, page: undefined })
                           : buildHref(currentParams, { genre: genre.id, page: undefined })
                       }
-                      className={`inline-flex items-center gap-1 rounded-xl border-2 px-3 py-1.5 text-[11px] font-black uppercase tracking-wide transition-all ${
+                      className={`inline-flex items-center gap-1 border px-3 py-1.5 text-[11px] font-extrabold uppercase tracking-wider transition-all ${
                         isActive
-                          ? "border-black bg-brand-yellow text-black shadow-[2px_2px_0px_0px_#000]"
-                          : "border-card-border bg-[#0e121d] text-slate-300 hover:border-slate-500 hover:text-white"
+                          ? "-rotate-1 border-accent bg-accent text-ink shadow-[2px_2px_0_0_#F2ECE0]"
+                          : "border-line bg-ink text-muted hover:border-paper hover:text-paper"
                       }`}
                     >
                       {genre.title}
@@ -185,7 +186,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             )}
           </div>
         ) : (
-          <div className="rounded-2xl border-2 border-dashed border-card-border bg-card/50 px-4 py-3 text-xs font-semibold text-slate-400">
+          <div className="panel border-dashed px-4 py-3 text-xs font-semibold text-muted">
             {genresResult?.data?.note ??
               "Filter genre tidak tersedia untuk sumber ini di upstream."}
           </div>
@@ -196,18 +197,19 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             (kuramanime properties), so the form adapts to the active genre. */}
         {browseSupported &&
         (activeGenre
-          ? filters.sortOptions.length > 0 && source === "kuramanime"
+          ? filters.sortOptions.length > 0 &&
+            (source === "kuramanime" || source === "nekokun" || source === "lendrive")
           : filters.statusOptions.length > 0 || filters.sortOptions.length > 0) ? (
           <form
             action="/browse"
             method="get"
-            className="flex flex-wrap items-end gap-3 rounded-2xl border-2 border-black bg-card p-4 shadow-brutal"
+            className="panel flex flex-wrap items-end gap-3 p-4"
           >
             <input type="hidden" name="source" value={source} />
             {activeGenre && <input type="hidden" name="genre" value={activeGenre} />}
             {filters.searchCombinesWithFilters && !activeGenre && (
-              <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-muted">
                   Cari Judul
                 </span>
                 <input
@@ -215,19 +217,19 @@ export default async function BrowsePage({ searchParams }: PageProps) {
                   name="q"
                   defaultValue={activeQuery}
                   placeholder="Gabung dengan filter..."
-                  className="w-44 rounded-lg border-2 border-black bg-[#0e121d] px-3 py-2 text-xs font-semibold text-white placeholder-slate-500 outline-none focus:border-brand-yellow"
+                  className="min-h-[40px] w-48 border border-line bg-ink px-3 py-2 text-xs font-semibold text-paper placeholder-muted/60 outline-none focus:border-accent"
                 />
               </label>
             )}
             {!activeGenre && filters.statusOptions.length > 0 && (
-              <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-muted">
                   Status
                 </span>
                 <select
                   name="status"
                   defaultValue={activeStatus ?? ""}
-                  className="rounded-lg border-2 border-black bg-[#0e121d] px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand-yellow"
+                  className="min-h-[40px] border border-line bg-ink px-3 py-2 text-xs font-bold text-paper outline-none focus:border-accent"
                 >
                   <option value="">Semua</option>
                   {filters.statusOptions.map((opt) => (
@@ -239,14 +241,14 @@ export default async function BrowsePage({ searchParams }: PageProps) {
               </label>
             )}
             {(activeGenre || filters.sortOptions.length > 0) && (
-              <label className="flex flex-col gap-1">
-                <span className="text-[10px] font-black uppercase tracking-widest text-slate-400">
+              <label className="flex flex-col gap-1.5">
+                <span className="text-[10px] font-extrabold uppercase tracking-widest text-muted">
                   Urutkan
                 </span>
                 <select
                   name="sort"
                   defaultValue={activeSort ?? ""}
-                  className="rounded-lg border-2 border-black bg-[#0e121d] px-3 py-2 text-xs font-bold text-white outline-none focus:border-brand-yellow"
+                  className="min-h-[40px] border border-line bg-ink px-3 py-2 text-xs font-bold text-paper outline-none focus:border-accent"
                 >
                   <option value="">Default</option>
                   {filters.sortOptions.map((opt) => (
@@ -259,21 +261,21 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             )}
             <button
               type="submit"
-              className="btn-brutal inline-flex items-center gap-1.5 rounded-xl border-black bg-brand-yellow px-4 py-2 text-xs font-black uppercase text-black transition-all hover:bg-brand-yellowHover"
+              className="btn btn-primary min-h-[40px] text-sm"
             >
               <SlidersHorizontal className="h-3.5 w-3.5" />
-              Terapkan
+              <span>Terapkan</span>
             </button>
           </form>
         ) : null}
 
         {results?.note && (
-          <div className="rounded-2xl border-2 border-dashed border-card-border bg-card/50 px-4 py-3 text-xs font-semibold text-slate-400">
+          <div className="panel border-dashed px-4 py-3 text-xs font-semibold text-muted">
             {results.note}
           </div>
         )}
         {unsupportedNote && (
-          <div className="rounded-2xl border-2 border-dashed border-card-border bg-card/50 px-4 py-3 text-xs font-semibold text-slate-400">
+          <div className="panel border-dashed px-4 py-3 text-xs font-semibold text-muted">
             {unsupportedNote}
           </div>
         )}
@@ -282,20 +284,17 @@ export default async function BrowsePage({ searchParams }: PageProps) {
           <ErrorState
             message={resultsResponse.error}
             action={
-              <a
-                href={`/browse?source=${source}`}
-                className="btn-brutal inline-block rounded-xl border-black bg-brand-yellow px-5 py-2.5 text-xs font-black uppercase text-black"
-              >
+              <a href={`/browse?source=${source}`} className="btn btn-primary">
                 Muat Ulang
               </a>
             }
           />
         ) : !browseSupported ? (
-          <div className="rounded-2xl border-2 border-dashed border-card-border p-12 text-center text-sm font-semibold text-slate-400">
+          <div className="panel border-dashed p-12 text-center text-sm font-semibold text-muted">
             Direktori dan filter untuk sumber {source} belum didukung oleh upstream. Silakan gunakan sumber lain melalui pemilih provider di atas.
           </div>
         ) : items.length === 0 ? (
-          <div className="rounded-2xl border-2 border-dashed border-card-border p-12 text-center text-sm font-semibold text-slate-400">
+          <div className="panel border-dashed p-12 text-center text-sm font-semibold text-muted">
             Tidak ada anime yang cocok dengan filter ini. Coba hapus beberapa filter atau ganti genre.
           </div>
         ) : (

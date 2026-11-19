@@ -4,6 +4,7 @@ interface SectionHeaderProps {
   title: string;
   subtitle?: string;
   badge?: string;
+  jp?: string;
   action?: React.ReactNode;
 }
 
@@ -11,29 +12,48 @@ export function SectionHeader({
   title,
   subtitle,
   badge,
+  jp,
   action,
 }: SectionHeaderProps) {
   return (
-    <div className="flex flex-col gap-2 border-b-2 border-card-border pb-4 sm:flex-row sm:items-end sm:justify-between">
-      <div className="space-y-1">
-        <div className="flex items-center gap-2.5">
-          <div className="h-4 w-2 rounded-sm bg-brand-yellow shadow-[2px_2px_0px_0px_#000000]" />
-          {badge && (
-            <span className="rounded border-2 border-black bg-brand-cyan px-2 py-0.5 text-[10px] font-black uppercase tracking-wider text-black shadow-[2px_2px_0px_0px_#000000]">
-              {badge}
-            </span>
-          )}
-          <h2 className="text-xl font-black uppercase tracking-tight text-white sm:text-2xl">
-            {title}
-          </h2>
+    <div className="space-y-3">
+      <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
+        <div className="flex items-stretch gap-3.5">
+          <div className="w-1.5 shrink-0 bg-accent -skew-x-12" aria-hidden="true" />
+          <div className="space-y-1.5">
+            {(jp || badge) && (
+              <div className="flex flex-wrap items-center gap-2.5">
+                {badge && (
+                  <span className="tag -rotate-2 bg-accent text-ink">
+                    {badge}
+                  </span>
+                )}
+                {jp && (
+                  <span className="label-jp text-xs text-accent">
+                    {jp}
+                  </span>
+                )}
+              </div>
+            )}
+            <h2 className="font-display text-3xl sm:text-4xl uppercase tracking-poster text-paper leading-[0.95]">
+              {title}
+            </h2>
+            {subtitle && (
+              <p className="text-xs font-medium text-muted sm:text-sm">
+                {subtitle}
+              </p>
+            )}
+          </div>
         </div>
-        {subtitle && (
-          <p className="pl-4 text-xs font-medium text-slate-400 sm:text-sm">
-            {subtitle}
-          </p>
-        )}
+
+        {action && <div className="sm:self-end shrink-0">{action}</div>}
       </div>
-      {action && <div className="sm:self-end">{action}</div>}
+
+      {/* Two-tone manga panel underline */}
+      <div className="flex items-center" aria-hidden="true">
+        <span className="h-[2px] w-20 bg-accent" />
+        <span className="h-px flex-1 bg-line" />
+      </div>
     </div>
   );
 }

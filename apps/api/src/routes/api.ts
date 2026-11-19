@@ -19,15 +19,18 @@ const router = Router();
 const upstream = new UpstreamClient();
 const fallbackSourceEnv = process.env.FALLBACK_SOURCE_ON_FORBIDDEN;
 const fallbackSourceParse = z
-  .enum(["otakudesu", "kuramanime", "oploverz"])
+  .enum(["otakudesu", "kuramanime", "oploverz", "nekokun", "lendrive"])
   .safeParse(fallbackSourceEnv);
 const fallbackSource = fallbackSourceParse.success
   ? fallbackSourceParse.data
   : undefined;
 
-const sourceSchema = z.enum(["otakudesu", "kuramanime", "oploverz"], {
-  required_error: "source is required",
-});
+const sourceSchema = z.enum(
+  ["otakudesu", "kuramanime", "oploverz", "nekokun", "lendrive"],
+  {
+    required_error: "source is required",
+  },
+);
 const pageSchema = z.coerce.number().int().positive().default(1);
 const querySchema = z.string().min(1, "q is required");
 const animeIdSchema = z.string().min(1, "animeId is required");
@@ -240,7 +243,10 @@ router.get(
               })
             : upstream.getJson<any>({
                 path: `/${src}/genre/${encodeURIComponent(genreId)}`,
-                searchParams: { page },
+                searchParams:
+                  sort && (src === "nekokun" || src === "lendrive")
+                    ? { page, sort }
+                    : { page },
                 source: src,
               }),
         (raw) => cleanupBrowseItems(normalizeOngoing(raw)),
@@ -304,6 +310,17 @@ router.get(
       const normalized = await withFallback(
         source,
         (src) => {
+          if (src === "nekokun" || src === "lendrive") {
+            const searchParams: Record<string, string | number> = { page };
+            if (sort) searchParams.sort = sort;
+            if (status) searchParams.status = status;
+            if (q) searchParams.q = q;
+            return upstream.getJson<any>({
+              path: `/${src}/anime`,
+              searchParams,
+              source: src,
+            });
+          }
           if (src === "kuramanime") {
             // Upstream kuramanime: status takes precedence over search.
             const searchParams: Record<string, string | number> = { page };

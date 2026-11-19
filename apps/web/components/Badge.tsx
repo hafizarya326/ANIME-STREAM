@@ -14,22 +14,22 @@ export function Badge({
   size = "sm",
 }: BadgeProps) {
   const variantStyles = {
-    yellow: "bg-brand-yellow text-black border-black shadow-[2px_2px_0px_0px_#000000]",
-    cyan: "bg-brand-cyan text-black border-black shadow-[2px_2px_0px_0px_#000000]",
-    coral: "bg-brand-coral text-white border-black shadow-[2px_2px_0px_0px_#000000]",
-    mint: "bg-brand-mint text-black border-black shadow-[2px_2px_0px_0px_#000000]",
-    dark: "bg-card text-slate-200 border-card-border shadow-[2px_2px_0px_0px_#000000]",
-    outline: "bg-transparent text-slate-300 border-slate-700",
+    yellow: "bg-accent text-ink border-accent",
+    cyan: "bg-paper text-ink border-paper",
+    coral: "bg-accent-deep text-paper border-accent-deep",
+    mint: "bg-ink text-accent border-accent",
+    dark: "bg-ink-3 text-paper border-line",
+    outline: "bg-transparent text-muted border-line",
   };
 
   const sizeStyles = {
-    sm: "px-2.5 py-0.5 text-xs font-bold uppercase tracking-wider",
-    md: "px-3 py-1 text-sm font-bold uppercase tracking-wider",
+    sm: "px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider",
+    md: "px-3 py-1 text-xs font-extrabold uppercase tracking-wider",
   };
 
   return (
     <span
-      className={`inline-flex items-center gap-1.5 rounded-md border-2 font-black ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
+      className={`inline-flex items-center gap-1.5 rounded-[2px] border leading-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
     >
       {children}
     </span>

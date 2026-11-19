@@ -29,17 +29,19 @@ export function SourceSwitcher({ currentSource, compact = false }: SourceSwitche
 
   if (compact) {
     return (
-      <div className="flex items-center gap-1.5 rounded-xl border-2 border-black bg-card p-1 shadow-brutal-sm">
+      <div className="inline-flex items-center border border-line bg-ink p-0.5">
         {SOURCES.map((source) => {
           const isActive = source.id === activeSource;
           return (
             <button
               key={source.id}
+              type="button"
               onClick={() => handleSourceChange(source.id)}
-              className={`rounded-lg px-2.5 py-1 text-xs font-black uppercase tracking-wider transition-all ${
+              aria-pressed={isActive}
+              className={`px-2.5 py-1 text-xs font-extrabold uppercase tracking-wider transition-colors ${
                 isActive
-                  ? "border-2 border-black bg-brand-yellow text-black shadow-[2px_2px_0px_0px_#000000]"
-                  : "text-slate-400 hover:text-white"
+                  ? "bg-accent text-ink"
+                  : "text-muted hover:text-paper"
               }`}
             >
               {source.label}
@@ -51,18 +53,19 @@ export function SourceSwitcher({ currentSource, compact = false }: SourceSwitche
   }
 
   return (
-    <div className="rounded-2xl border-2 border-black bg-card p-3 shadow-brutal sm:p-4">
-      <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex items-center gap-2">
-          <div className="grid h-8 w-8 place-items-center rounded-lg border-2 border-black bg-brand-yellow text-black shadow-[2px_2px_0px_0px_#000000]">
+    <div className="border border-line bg-ink-2 px-4 py-3">
+      <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
+        <div className="flex items-center gap-3">
+          <div className="grid h-9 w-9 shrink-0 place-items-center border border-accent bg-accent text-ink">
             <Radio className="h-4 w-4" />
           </div>
           <div>
-            <span className="text-[10px] font-black uppercase tracking-widest text-brand-cyan">
-              Pilihan Sumber API
-            </span>
-            <h4 className="text-sm font-black uppercase text-white">
-              Pilih Provider Streaming
+            <div className="flex items-center gap-2">
+              <span className="label-jp text-[11px] text-accent">配信元</span>
+              <span className="kicker text-muted">Provider Mirror</span>
+            </div>
+            <h4 className="font-display text-lg uppercase tracking-poster text-paper leading-none mt-0.5">
+              Sumber Streaming
             </h4>
           </div>
         </div>
@@ -73,19 +76,21 @@ export function SourceSwitcher({ currentSource, compact = false }: SourceSwitche
             return (
               <button
                 key={source.id}
+                type="button"
                 onClick={() => handleSourceChange(source.id)}
-                className={`flex items-center gap-2 rounded-xl border-2 px-3 py-1.5 text-xs font-black transition-all duration-150 ${
+                aria-pressed={isActive}
+                className={`inline-flex min-h-[40px] items-center gap-2 border px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider transition-all duration-150 ${
                   isActive
-                    ? "border-black bg-brand-yellow text-black shadow-brutal -translate-y-0.5"
-                    : "border-card-border bg-[#0e121d] text-slate-300 hover:border-slate-500 hover:text-white"
+                    ? "-translate-y-0.5 border-accent bg-accent text-ink shadow-sticker-paper"
+                    : "border-line bg-ink text-muted hover:border-paper hover:text-paper"
                 }`}
               >
                 <span>{source.label}</span>
                 <span
-                  className={`rounded px-1.5 py-0.2 text-[9px] font-black uppercase ${
+                  className={`px-1.5 py-0.5 text-[9px] font-extrabold uppercase tracking-wider ${
                     isActive
-                      ? "border border-black bg-black text-brand-yellow"
-                      : "bg-slate-800 text-slate-400"
+                      ? "bg-ink text-accent"
+                      : "bg-ink-3 text-muted"
                   }`}
                 >
                   {source.badge}

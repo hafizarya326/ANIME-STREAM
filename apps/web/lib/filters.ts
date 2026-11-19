@@ -58,4 +58,38 @@ export const SOURCE_FILTERS: Record<Source, SourceFilterConfig> = {
     statusOptions: NO_OPTIONS,
     sortOptions: NO_OPTIONS,
   },
+  nekokun: {
+    browseSupported: true,
+    genreSupported: true,
+    searchCombinesWithFilters: false,
+    statusOptions: [
+      { value: "ongoing", label: "Sedang Tayang" },
+      { value: "completed", label: "Tamat" },
+      { value: "movie", label: "Movie" },
+    ],
+    sortOptions: [
+      { value: "updated", label: "Update Terbaru" },
+      { value: "popular", label: "Terpopuler" },
+      { value: "latest", label: "Terbaru" },
+      { value: "a-z", label: "A → Z" },
+      { value: "z-a", label: "Z → A" },
+    ],
+  },
+  lendrive: {
+    browseSupported: true,
+    genreSupported: true,
+    searchCombinesWithFilters: false,
+    statusOptions: [
+      { value: "ongoing", label: "Sedang Tayang" },
+      { value: "completed", label: "Tamat" },
+      { value: "movie", label: "Movie" },
+    ],
+    sortOptions: [
+      { value: "updated", label: "Update Terbaru" },
+      { value: "popular", label: "Terpopuler" },
+      { value: "latest", label: "Terbaru" },
+      { value: "a-z", label: "A → Z" },
+      { value: "z-a", label: "Z → A" },
+    ],
+  },
 };
