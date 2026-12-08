@@ -1,0 +1,5 @@
+﻿components\VideoPlayer.tsx
+  WAIVED 28b :338 video without poster
+components\AnimeListWithLoadMore.tsx
+  DISMISSED 49 :136 long clickable label "MemuatΓÇª Muat lebih banyak" without nowrap
+sloplint: 0 FAIL, 0 WARN, 1 WAIVED, 1 DISMISSED across 31 file(s) and 5 URL(s).

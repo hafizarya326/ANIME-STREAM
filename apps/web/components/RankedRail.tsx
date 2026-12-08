@@ -24,33 +24,28 @@ export function RankedRail({ items, source }: RankedRailProps) {
   };
 
   return (
-    <div className="relative group/rail">
-      {/* Desktop Scroll Navigation */}
+    <div className="group/rail relative">
       <button
         type="button"
         onClick={() => scrollByAmount(-1)}
         aria-label="Geser ke kiri"
-        className="hidden lg:grid place-items-center absolute left-0 top-1/2 -translate-y-1/2 z-20 h-11 w-11 border border-line bg-ink/90 text-paper opacity-0 transition-all hover:border-accent hover:text-accent group-hover/rail:opacity-100 focus-visible:opacity-100"
+        className="btn btn-sm btn-ghost absolute left-0 top-1/2 z-20 hidden -translate-y-1/2 opacity-0 transition-opacity group-hover/rail:opacity-100 focus-visible:opacity-100 lg:inline-flex"
       >
-        <ChevronLeft className="h-5 w-5" />
+        <ChevronLeft className="h-4 w-4" aria-hidden="true" />
       </button>
       <button
         type="button"
         onClick={() => scrollByAmount(1)}
         aria-label="Geser ke kanan"
-        className="hidden lg:grid place-items-center absolute right-0 top-1/2 -translate-y-1/2 z-20 h-11 w-11 border border-line bg-ink/90 text-paper opacity-0 transition-all hover:border-accent hover:text-accent group-hover/rail:opacity-100 focus-visible:opacity-100"
+        className="btn btn-sm btn-ghost absolute right-0 top-1/2 z-20 hidden -translate-y-1/2 opacity-0 transition-opacity group-hover/rail:opacity-100 focus-visible:opacity-100 lg:inline-flex"
       >
-        <ChevronRight className="h-5 w-5" />
+        <ChevronRight className="h-4 w-4" aria-hidden="true" />
       </button>
 
-      <div
-        ref={railRef}
-        className="rail"
-      >
+      <div ref={railRef} className="rank-rail">
         {topItems.map((anime, idx) => {
           const rank = idx + 1;
           const numLabel = rank < 10 ? `0${rank}` : `${rank}`;
-          const isTop3 = rank <= 3;
           const href = `/anime/${encodeURIComponent(anime.id)}?source=${source}`;
           const cleanScore =
             typeof anime.score === "string"
@@ -61,54 +56,40 @@ export function RankedRail({ items, source }: RankedRailProps) {
             <Link
               key={`rail-${source}-${anime.id}-${idx}`}
               href={href}
-              className="group relative block pl-5 sm:pl-6 pt-1"
+              className="rank-rail__item group"
             >
-              {/* Overlapping Outlined Big Rank Number */}
-              <span
-                aria-hidden="true"
-                className="outline-num pointer-events-none absolute -left-0.5 bottom-7 z-20 select-none text-[4.5rem] sm:text-[5.25rem] transition-transform duration-200 group-hover:-translate-y-1"
-                style={
-                  isTop3
-                    ? { WebkitTextStroke: "2px #FF3B4A" }
-                    : undefined
-                }
-              >
+              <span aria-hidden="true" className="rank-rail__num">
                 {numLabel}
               </span>
 
-              {/* Poster Card */}
-              <div className="relative aspect-[2/3] w-full overflow-hidden border border-line bg-ink-2 transition-all duration-200 ease-snap group-hover:-translate-y-1.5 group-hover:border-accent group-hover:shadow-sticker">
+              <div className="poster-card__frame">
                 <SafeImage
                   src={anime.poster}
-                  alt={anime.title}
-                  className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.07]"
+                  alt=""
+                  className="h-full w-full object-cover"
                 />
-                <div
-                  className="pointer-events-none absolute inset-0 bg-gradient-to-t from-ink via-ink/60 via-35% to-transparent"
-                  aria-hidden="true"
-                />
+                <div className="poster-card__scrim" aria-hidden="true" />
 
-                {/* Top Badges */}
-                <div className="absolute left-2 top-2 right-2 flex items-center justify-between gap-1">
+                <div className="absolute inset-x-3 top-3 flex items-center justify-between gap-1">
                   {anime.episodes ? (
-                    <span className="tag bg-accent text-ink">
-                      EP {anime.episodes}
-                    </span>
+                    <span className="tag tag--accent">EP {anime.episodes}</span>
                   ) : (
                     <span />
                   )}
 
                   {cleanScore && cleanScore !== "?" && (
-                    <span className="inline-flex items-center gap-1 border border-paper/40 bg-ink/90 px-1.5 py-0.5 text-[10px] font-extrabold text-paper">
-                      <Star className="h-3 w-3 fill-accent text-accent" />
-                      <span>{cleanScore}</span>
+                    <span className="tag">
+                      <Star
+                        className="h-3 w-3 fill-accent text-accent"
+                        aria-hidden="true"
+                      />
+                      {cleanScore}
                     </span>
                   )}
                 </div>
 
-                {/* Title */}
-                <div className="absolute inset-x-0 bottom-0 p-3 pl-5">
-                  <h3 className="line-clamp-2 text-xs sm:text-sm font-bold leading-snug text-paper transition-colors group-hover:text-accent">
+                <div className="absolute inset-x-0 bottom-0 p-3">
+                  <h3 className="line-clamp-2 text-sm font-medium leading-snug text-ink">
                     {anime.title}
                   </h3>
                 </div>

@@ -14,23 +14,21 @@ export function Badge({
   size = "sm",
 }: BadgeProps) {
   const variantStyles = {
-    yellow: "bg-accent text-ink border-accent",
-    cyan: "bg-paper text-ink border-paper",
-    coral: "bg-accent-deep text-paper border-accent-deep",
-    mint: "bg-ink text-accent border-accent",
-    dark: "bg-ink-3 text-paper border-line",
-    outline: "bg-transparent text-muted border-line",
+    yellow: "tag--accent",
+    cyan: "tag--signal",
+    coral: "tag--accent",
+    mint: "border-signal text-signal",
+    dark: "tag--ink",
+    outline: "bg-transparent",
   };
 
   const sizeStyles = {
-    sm: "px-2 py-0.5 text-[11px] font-extrabold uppercase tracking-wider",
-    md: "px-3 py-1 text-xs font-extrabold uppercase tracking-wider",
+    sm: "text-xs",
+    md: "text-sm px-3",
   };
 
   return (
-    <span
-      className={`inline-flex items-center gap-1.5 rounded-[2px] border leading-none ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}
-    >
+    <span className={`tag ${variantStyles[variant]} ${sizeStyles[size]} ${className}`}>
       {children}
     </span>
   );

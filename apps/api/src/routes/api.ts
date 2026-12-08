@@ -511,6 +511,82 @@ router.get(
           }),
         (raw) => normalizeEpisodeDetail(raw, episodeIdRaw),
       );
+
+      // Automatically resolve a direct MP4/HLS stream or open-frame mirror (e.g.
+      // otakuwatch7 -> googlevideo, or filedon) when the default embed URL is
+      // iframe-restricted (desustream.*) and lacks a directUrl.
+      const resolvedSource =
+        normalized.meta?.fallbackUsed && normalized.meta.actualSource
+          ? normalized.meta.actualSource
+          : source;
+      if (
+        !normalized.streaming.directUrl &&
+        normalized.server &&
+        normalized.server.length > 0 &&
+        (!normalized.streaming.url ||
+          /desustream\./i.test(normalized.streaming.url))
+      ) {
+        const rankedServers = normalized.server
+          .flatMap((q) => {
+            const qScore = /720/i.test(q.quality)
+              ? 30
+              : /480/i.test(q.quality)
+                ? 20
+                : 10;
+            return q.serverList.map((srv) => {
+              const name = srv.title.toLowerCase();
+              // Prefer odstream (archive.org direct MP4) and filedon (open iframe embed);
+              // skip otakuwatch7 (returns IP-locked googlevideo URLs).
+              const hostScore = name.includes("odstream")
+                ? 100
+                : name.includes("filedon")
+                  ? 80
+                  : 0;
+              return { srv, score: hostScore + qScore };
+            });
+          })
+          .filter((entry) => entry.score >= 80 && entry.srv.serverId)
+          .sort((a, b) => b.score - a.score)
+          .slice(0, 3);
+
+        let fallbackEmbedUrl: string | null = null;
+        for (const { srv } of rankedServers) {
+          try {
+            const srvRaw = await upstream.getJson<any>({
+              path: `/${resolvedSource}/server/${encodeURIComponent(srv.serverId)}`,
+              source: resolvedSource,
+            });
+            const details = srvRaw?.data?.details ?? srvRaw?.data ?? srvRaw;
+            const rawUrl =
+              details?.url ?? details?.streamingUrl ?? details?.streamLink ?? null;
+            if (!rawUrl) continue;
+            const extractedDirect = await extractDirectStream(rawUrl);
+            if (extractedDirect) {
+              normalized.streaming = {
+                url: rawUrl,
+                directUrl: extractedDirect,
+                isDirect: true,
+                format: extractedDirect.includes(".m3u8") ? "hls" : "mp4",
+              };
+              break;
+            }
+            if (!fallbackEmbedUrl && !/desustream\./i.test(rawUrl)) {
+              fallbackEmbedUrl = rawUrl;
+            }
+          } catch {
+            // Try next mirror candidate
+          }
+        }
+        if (!normalized.streaming.directUrl && fallbackEmbedUrl) {
+          normalized.streaming = {
+            url: fallbackEmbedUrl,
+            directUrl: null,
+            isDirect: false,
+            format: "embed",
+          };
+        }
+      }
+
       return respond(res, normalized);
     } catch (err) {
       const payload = formatError(handleError(err, req.params.source));

@@ -11,11 +11,10 @@ import {
   Minimize,
   RotateCcw,
   Server,
-  Settings,
   AlertCircle,
-  ExternalLink,
   Loader2,
   Check,
+  ExternalLink,
 } from "lucide-react";
 import { getServerStream, type EpisodeQualityServer, type Source } from "../lib/api";
 
@@ -32,19 +31,17 @@ interface VideoPlayerProps {
 export function VideoPlayer({
   streamUrl,
   directUrl,
-  format = "unknown",
   title = "Video Player",
   source = "otakudesu",
   servers = [],
 }: VideoPlayerProps) {
-  // Determine initial mode: prefer direct if available, else embed
   const initialMode = directUrl ? "direct" : streamUrl ? "embed" : "none";
   const [playerMode, setPlayerMode] = useState<"direct" | "embed" | "none">(initialMode);
 
-  // Video playback states
   const videoRef = useRef<HTMLVideoElement>(null);
   const containerRef = useRef<HTMLDivElement>(null);
   const hlsRef = useRef<Hls | null>(null);
+  const autoFallbackAttempted = useRef(false);
 
   const [activeDirectUrl, setActiveDirectUrl] = useState<string | null>(directUrl ?? null);
   const [activeEmbedUrl, setActiveEmbedUrl] = useState<string | null>(streamUrl ?? null);
@@ -60,14 +57,13 @@ export function VideoPlayer({
   const [playerError, setPlayerError] = useState<string | null>(null);
   const [bufferedPercent, setBufferedPercent] = useState(0);
 
-  // Server selection states
   const [activeServerId, setActiveServerId] = useState<string | null>(null);
   const [isSwitchingServer, setIsSwitchingServer] = useState(false);
   const [showServerMenu, setShowServerMenu] = useState(false);
   const [showSettingsMenu, setShowSettingsMenu] = useState(false);
 
-  // Sync state when props change
   useEffect(() => {
+    autoFallbackAttempted.current = false;
     setActiveDirectUrl(directUrl ?? null);
     setActiveEmbedUrl(streamUrl ?? null);
     setPlayerError(null);
@@ -80,7 +76,6 @@ export function VideoPlayer({
     }
   }, [directUrl, streamUrl]);
 
-  // Format time (seconds to mm:ss or hh:mm:ss)
   const formatTime = (secs: number) => {
     if (!Number.isFinite(secs) || secs < 0) return "00:00";
     const h = Math.floor(secs / 3600);
@@ -91,7 +86,63 @@ export function VideoPlayer({
     return h > 0 ? `${h}:${mm}:${ss}` : `${mm}:${ss}`;
   };
 
-  // Initialize or re-attach video playback
+  const handleSelectServer = useCallback(
+    async (serverId: string) => {
+      try {
+        setIsSwitchingServer(true);
+        setActiveServerId(serverId);
+        setShowServerMenu(false);
+        setPlayerError(null);
+
+        const res = await getServerStream(source, serverId);
+        if (res.data?.url) {
+          setActiveEmbedUrl(res.data.url);
+          if (res.data.directUrl) {
+            setActiveDirectUrl(res.data.directUrl);
+            setPlayerMode("direct");
+          } else {
+            setActiveDirectUrl(null);
+            setPlayerMode("embed");
+          }
+        } else {
+          setPlayerError(
+            "Server yang dipilih tidak menyediakan tautan video valid. Coba server lain.",
+          );
+        }
+      } catch {
+        setPlayerError("Gagal menghubungkan ke server cadangan. Coba server lain.");
+      } finally {
+        setIsSwitchingServer(false);
+      }
+    },
+    [source],
+  );
+
+  const tryAutoMirrorFallback = useCallback((): boolean => {
+    if (autoFallbackAttempted.current || servers.length === 0) return false;
+    const candidates = servers
+      .flatMap((q) => {
+        const qScore = /720/i.test(q.quality) ? 30 : /480/i.test(q.quality) ? 20 : 10;
+        return q.serverList.map((srv) => {
+          const name = srv.title.toLowerCase();
+          const hostScore = name.includes("filedon")
+            ? 100
+            : name.includes("odstream")
+              ? 70
+              : 0;
+          return { srv, score: hostScore + qScore };
+        });
+      })
+      .filter((c) => c.srv.serverId && c.srv.serverId !== activeServerId)
+      .sort((a, b) => b.score - a.score);
+
+    const best = candidates[0];
+    if (!best) return false;
+    autoFallbackAttempted.current = true;
+    void handleSelectServer(best.srv.serverId);
+    return true;
+  }, [activeServerId, handleSelectServer, servers]);
+
   const initPlayback = useCallback(() => {
     const video = videoRef.current;
     if (!video || !activeDirectUrl) return;
@@ -99,7 +150,6 @@ export function VideoPlayer({
     setIsLoading(true);
     setPlayerError(null);
 
-    // Destroy existing HLS instance
     if (hlsRef.current) {
       hlsRef.current.destroy();
       hlsRef.current = null;
@@ -129,22 +179,24 @@ export function VideoPlayer({
                 break;
               default:
                 hls.destroy();
-                setPlayerError("Gagal memuat HLS stream. Silakan beralih ke Embed Player atau ganti server.");
+                if (!tryAutoMirrorFallback()) {
+                  setPlayerError(
+                    "Aliran HLS gagal dimuat. Ganti ke server lain atau mode embed.",
+                  );
+                }
                 break;
             }
           }
         });
         hlsRef.current = hls;
       } else if (video.canPlayType("application/vnd.apple.mpegurl")) {
-        // Native Safari HLS
         video.src = activeDirectUrl;
       }
     } else {
-      // Standard Direct MP4
       video.src = activeDirectUrl;
       video.load();
     }
-  }, [activeDirectUrl]);
+  }, [activeDirectUrl, tryAutoMirrorFallback]);
 
   useEffect(() => {
     if (playerMode === "direct" && activeDirectUrl) {
@@ -158,7 +210,6 @@ export function VideoPlayer({
     };
   }, [playerMode, activeDirectUrl, initPlayback]);
 
-  // Video event handlers
   const handleLoadedMetadata = () => {
     if (videoRef.current) {
       setDuration(videoRef.current.duration);
@@ -179,8 +230,11 @@ export function VideoPlayer({
   const handleVideoError = () => {
     setIsLoading(false);
     setIsPlaying(false);
+    if (tryAutoMirrorFallback()) {
+      return;
+    }
     setPlayerError(
-      "Gagal memutar video secara langsung (kebijakan CORS / link kedaluwarsa). Silakan klik 'Beralih ke Embed Player' untuk menonton secara normal."
+      "Video tidak dapat diputar langsung karena batas akses CDN. Coba pilih server lain atau buka mode embed.",
     );
   };
 
@@ -247,10 +301,8 @@ export function VideoPlayer({
     }
   }, []);
 
-  // Keyboard controls
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      // Don't interfere with form typing
       if (["INPUT", "TEXTAREA"].includes((e.target as HTMLElement).tagName)) return;
 
       if (e.key === " " || e.key === "k") {
@@ -258,10 +310,14 @@ export function VideoPlayer({
         togglePlay();
       } else if (e.key === "ArrowLeft") {
         e.preventDefault();
-        if (videoRef.current) videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 5);
+        if (videoRef.current) {
+          videoRef.current.currentTime = Math.max(0, videoRef.current.currentTime - 5);
+        }
       } else if (e.key === "ArrowRight") {
         e.preventDefault();
-        if (videoRef.current) videoRef.current.currentTime = Math.min(duration, videoRef.current.currentTime + 5);
+        if (videoRef.current) {
+          videoRef.current.currentTime = Math.min(duration, videoRef.current.currentTime + 5);
+        }
       } else if (e.key === "ArrowUp") {
         e.preventDefault();
         setVolume((v) => {
@@ -289,34 +345,6 @@ export function VideoPlayer({
     return () => window.removeEventListener("keydown", handleKeyDown);
   }, [duration, toggleFullscreen, toggleMute, togglePlay]);
 
-  // Switch mirror server via BFF
-  const handleSelectServer = async (serverId: string) => {
-    try {
-      setIsSwitchingServer(true);
-      setActiveServerId(serverId);
-      setShowServerMenu(false);
-      setPlayerError(null);
-
-      const res = await getServerStream(source, serverId);
-      if (res.data?.url) {
-        setActiveEmbedUrl(res.data.url);
-        if (res.data.directUrl) {
-          setActiveDirectUrl(res.data.directUrl);
-          setPlayerMode("direct");
-        } else {
-          setActiveDirectUrl(null);
-          setPlayerMode("embed");
-        }
-      } else {
-        setPlayerError("Server yang dipilih tidak menyediakan link video yang valid. Coba server lain.");
-      }
-    } catch {
-      setPlayerError("Gagal menghubungkan ke server mirror. Coba server lain.");
-    } finally {
-      setIsSwitchingServer(false);
-    }
-  };
-
   const handleRetry = () => {
     setPlayerError(null);
     if (playerMode === "direct") {
@@ -328,20 +356,25 @@ export function VideoPlayer({
     }
   };
 
+  const isIframeHostileEmbed =
+    playerMode === "embed" &&
+    Boolean(activeEmbedUrl && /upbolt\.to|desustream\./i.test(activeEmbedUrl));
+
   return (
     <div className="space-y-3">
       {/* Main Theater Container */}
       <div
         ref={containerRef}
-        className="group relative aspect-video w-full overflow-hidden border border-line bg-black shadow-[0_24px_60px_rgba(0,0,0,0.85)] select-none"
+        className="group relative aspect-video w-full select-none overflow-hidden border-2 border-frame bg-black"
       >
         {/* DIRECT MP4 / HLS MODE */}
         {playerMode === "direct" && activeDirectUrl && !playerError && (
           <div className="relative h-full w-full">
             <video
               ref={videoRef}
-              className="h-full w-full object-contain cursor-pointer"
+              className="h-full w-full cursor-pointer object-contain"
               playsInline
+              preload="metadata"
               onClick={togglePlay}
               onLoadedMetadata={handleLoadedMetadata}
               onTimeUpdate={handleTimeUpdate}
@@ -354,37 +387,33 @@ export function VideoPlayer({
               onError={handleVideoError}
             />
 
-            {/* Centered Play Button when Paused */}
             {!isPlaying && !isLoading && (
               <div
                 onClick={togglePlay}
-                className="absolute inset-0 flex items-center justify-center bg-black/35 cursor-pointer"
+                className="absolute inset-0 flex cursor-pointer items-center justify-center bg-black/40"
               >
-                <div className="grid h-20 w-20 place-items-center border-2 border-paper bg-accent text-ink shadow-sticker-paper transition-transform hover:scale-105 active:scale-95">
-                  <Play className="h-10 w-10 fill-ink ml-1" />
+                <div className="grid h-16 w-16 place-items-center rounded-control bg-accent text-accent-ink transition-colors hover:bg-accent-hover sm:h-20 sm:w-20">
+                  <Play className="ml-1 h-8 w-8 fill-current sm:h-10 sm:w-10" aria-hidden="true" />
                 </div>
               </div>
             )}
 
-            {/* Loading Spinner */}
             {isLoading && (
-              <div className="absolute inset-0 flex items-center justify-center bg-black/60 pointer-events-none">
-                <div className="flex flex-col items-center gap-2 border border-line bg-ink-2 px-5 py-3.5">
-                  <Loader2 className="h-8 w-8 animate-spin text-accent" />
-                  <span className="text-xs font-extrabold uppercase tracking-widest text-paper">
-                    Memuat Aliran Video...
+              <div className="pointer-events-none absolute inset-0 flex items-center justify-center bg-black/60">
+                <div className="flex flex-col items-center gap-2 rounded-control border border-frame bg-paper-2 px-5 py-3.5">
+                  <Loader2 className="h-7 w-7 animate-spin text-accent-text" aria-hidden="true" />
+                  <span className="text-xs font-medium text-ink">
+                    Memuat aliran video…
                   </span>
                 </div>
               </div>
             )}
 
             {/* Custom Bottom Controls Bar */}
-            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/85 to-transparent p-3.5 sm:p-4 opacity-0 transition-opacity duration-200 group-hover:opacity-100 focus-within:opacity-100">
-              {/* Progress Scrubber */}
+            <div className="absolute bottom-0 left-0 right-0 bg-gradient-to-t from-black via-black/85 to-transparent p-3.5 opacity-0 transition-opacity duration-200 focus-within:opacity-100 group-hover:opacity-100 sm:p-4">
               <div className="relative mb-3 flex items-center">
-                {/* Buffered bar */}
                 <div
-                  className="absolute h-1.5 bg-muted/40 pointer-events-none"
+                  className="pointer-events-none absolute h-1.5 bg-muted/40"
                   style={{ width: `${bufferedPercent}%` }}
                 />
                 <input
@@ -398,30 +427,35 @@ export function VideoPlayer({
                 />
               </div>
 
-              {/* Controls Row */}
-              <div className="flex items-center justify-between text-paper">
+              <div className="flex items-center justify-between text-ink">
                 <div className="flex items-center gap-3">
-                  {/* Play/Pause */}
                   <button
                     type="button"
                     onClick={togglePlay}
-                    className="grid h-9 w-9 place-items-center border border-accent bg-accent text-ink transition-colors hover:bg-accent-hover"
+                    className="grid h-9 w-9 place-items-center rounded-control bg-accent text-accent-ink transition-colors hover:bg-accent-hover"
                     title={isPlaying ? "Pause (Space)" : "Play (Space)"}
                     aria-label={isPlaying ? "Jeda" : "Putar"}
                   >
-                    {isPlaying ? <Pause className="h-4 w-4 fill-ink" /> : <Play className="h-4 w-4 fill-ink ml-0.5" />}
+                    {isPlaying ? (
+                      <Pause className="h-4 w-4 fill-current" aria-hidden="true" />
+                    ) : (
+                      <Play className="ml-0.5 h-4 w-4 fill-current" aria-hidden="true" />
+                    )}
                   </button>
 
-                  {/* Volume Controls */}
-                  <div className="flex items-center gap-2 group/volume">
+                  <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={toggleMute}
-                      className="p-1.5 text-muted hover:text-paper transition-colors"
+                      className="p-1.5 text-muted transition-colors hover:text-ink"
                       title={isMuted ? "Unmute (M)" : "Mute (M)"}
                       aria-label={isMuted ? "Bunyikan suara" : "Bisukan suara"}
                     >
-                      {isMuted || volume === 0 ? <VolumeX className="h-5 w-5 text-accent" /> : <Volume2 className="h-5 w-5" />}
+                      {isMuted || volume === 0 ? (
+                        <VolumeX className="h-5 w-5 text-accent-text" aria-hidden="true" />
+                      ) : (
+                        <Volume2 className="h-5 w-5" aria-hidden="true" />
+                      )}
                     </button>
                     <input
                       type="range"
@@ -435,58 +469,57 @@ export function VideoPlayer({
                     />
                   </div>
 
-                  {/* Time indicator */}
-                  <div className="text-xs font-mono font-bold text-muted">
-                    <span className="text-accent">{formatTime(currentTime)}</span>
-                    <span className="mx-1 text-line">/</span>
-                    <span className="text-paper">{formatTime(duration)}</span>
+                  <div className="text-xs font-medium tabular-nums text-muted">
+                    <span className="text-ink">{formatTime(currentTime)}</span>
+                    <span className="mx-1 text-muted">/</span>
+                    <span>{formatTime(duration)}</span>
                   </div>
                 </div>
 
                 <div className="flex items-center gap-2.5">
-                  {/* Speed Setting */}
                   <div className="relative">
                     <button
                       type="button"
                       onClick={() => setShowSettingsMenu(!showSettingsMenu)}
                       aria-label="Kecepatan pemutaran"
-                      className="border border-line bg-ink-2 px-2.5 py-1 font-mono text-xs font-extrabold uppercase text-paper transition-colors hover:border-accent hover:text-accent"
+                      className="min-h-[34px] rounded-control border border-control bg-paper-2 px-2.5 text-xs text-ink tabular-nums transition-colors hover:border-ink"
                     >
                       {playbackSpeed}x
                     </button>
                     {showSettingsMenu && (
-                      <div className="absolute bottom-10 right-0 z-50 flex flex-col gap-1 border border-line bg-ink-2 p-2 shadow-sticker w-28">
-                        <span className="px-2 py-1 text-[10px] font-extrabold uppercase tracking-wider text-muted">
-                          Kecepatan
-                        </span>
+                      <div className="absolute bottom-10 right-0 z-50 flex w-28 flex-col gap-1 rounded-control border border-frame bg-paper-2 p-2">
+                        <span className="px-2 py-1 text-xs text-muted">Kecepatan</span>
                         {[0.5, 0.75, 1, 1.25, 1.5, 2].map((s) => (
                           <button
                             key={s}
                             type="button"
                             onClick={() => handleSpeedChange(s)}
-                            className={`flex items-center justify-between px-2 py-1 font-mono text-xs font-bold transition-colors ${
+                            className={`flex min-h-[32px] items-center justify-between rounded-control px-2 text-xs tabular-nums transition-colors ${
                               playbackSpeed === s
-                                ? "bg-accent text-ink font-extrabold"
-                                : "text-muted hover:bg-ink-3 hover:text-paper"
+                                ? "bg-accent text-accent-ink"
+                                : "text-muted hover:bg-paper-3 hover:text-ink"
                             }`}
                           >
                             <span>{s}x</span>
-                            {playbackSpeed === s && <Check className="h-3 w-3" />}
+                            {playbackSpeed === s && <Check className="h-3 w-3" aria-hidden="true" />}
                           </button>
                         ))}
                       </div>
                     )}
                   </div>
 
-                  {/* Fullscreen */}
                   <button
                     type="button"
                     onClick={toggleFullscreen}
-                    className="p-1.5 text-muted hover:text-paper transition-colors"
+                    className="p-1.5 text-muted transition-colors hover:text-ink"
                     title="Layar Penuh (F)"
                     aria-label={isFullscreen ? "Keluar layar penuh" : "Layar penuh"}
                   >
-                    {isFullscreen ? <Minimize className="h-5 w-5" /> : <Maximize className="h-5 w-5" />}
+                    {isFullscreen ? (
+                      <Minimize className="h-5 w-5" aria-hidden="true" />
+                    ) : (
+                      <Maximize className="h-5 w-5" aria-hidden="true" />
+                    )}
                   </button>
                 </div>
               </div>
@@ -507,18 +540,16 @@ export function VideoPlayer({
 
         {/* ERROR OVERLAY */}
         {playerError && (
-          <div className="absolute inset-0 flex flex-col items-center justify-center bg-ink/95 p-6 text-center">
-            <div className="mb-4 grid h-14 w-14 place-items-center bg-accent text-ink shadow-sticker-paper">
-              <AlertCircle className="h-7 w-7" />
-            </div>
-            <h4 className="font-display text-2xl uppercase tracking-poster text-paper">
-              Video Tidak Dapat Diputar Langsung
+          <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto bg-paper/95 p-4 text-center sm:p-6">
+            <AlertCircle className="mb-2 h-6 w-6 text-accent-text sm:mb-3 sm:h-8 sm:w-8" aria-hidden="true" />
+            <h4 className="font-display text-lg leading-snug text-ink sm:text-2xl">
+              Video tidak dapat diputar langsung
             </h4>
-            <p className="mt-2 max-w-md text-xs font-medium text-muted leading-relaxed">
+            <p className="mt-1.5 max-w-md text-xs leading-relaxed text-muted sm:mt-2 sm:text-sm">
               {playerError}
             </p>
 
-            <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <div className="mt-4 flex flex-wrap items-center justify-center gap-2 sm:mt-6 sm:gap-3">
               {activeEmbedUrl && playerMode === "direct" && (
                 <button
                   type="button"
@@ -526,30 +557,26 @@ export function VideoPlayer({
                     setPlayerError(null);
                     setPlayerMode("embed");
                   }}
-                  className="btn btn-primary text-sm"
+                  className="btn btn-primary btn-sm"
                 >
-                  <Play className="h-3.5 w-3.5 fill-ink" />
-                  <span>Beralih ke Embed Player</span>
+                  <Play className="h-3.5 w-3.5 fill-current" aria-hidden="true" />
+                  <span>Gunakan mode embed</span>
                 </button>
               )}
 
-              <button
-                type="button"
-                onClick={handleRetry}
-                className="btn btn-dark text-sm"
-              >
-                <RotateCcw className="h-3.5 w-3.5" />
-                <span>Coba Ulang</span>
+              <button type="button" onClick={handleRetry} className="btn btn-ghost btn-sm">
+                <RotateCcw className="h-3.5 w-3.5" aria-hidden="true" />
+                <span>Coba ulang</span>
               </button>
 
               {servers.length > 0 && (
                 <button
                   type="button"
                   onClick={() => setShowServerMenu(true)}
-                  className="btn btn-ghost text-sm"
+                  className="btn btn-ghost btn-sm"
                 >
-                  <Server className="h-3.5 w-3.5" />
-                  <span>Ganti Server Lain</span>
+                  <Server className="h-3.5 w-3.5" aria-hidden="true" />
+                  <span>Pilih server</span>
                 </button>
               )}
             </div>
@@ -558,35 +585,43 @@ export function VideoPlayer({
 
         {/* NO STREAM AVAILABLE */}
         {playerMode === "none" && !playerError && (
-          <div className="flex h-full w-full flex-col items-center justify-center bg-ink-2 p-6 text-center">
-            <div className="mb-3 grid h-12 w-12 place-items-center bg-accent text-ink">
-              <Server className="h-6 w-6" />
-            </div>
-            <h4 className="font-display text-xl uppercase tracking-poster text-paper">
-              Aliran Streaming Belum Tersedia
+          <div className="flex h-full w-full flex-col items-center justify-center bg-paper-2 p-6 text-center">
+            <Server className="mb-3 h-7 w-7 text-accent-text" aria-hidden="true" />
+            <h4 className="font-display text-xl text-ink">
+              Aliran streaming belum tersedia
             </h4>
-            <p className="mt-1 max-w-sm text-xs text-muted">
-              Gunakan opsi download link di bawah untuk mengunduh episode ini.
+            <p className="mt-1 max-w-sm text-sm text-muted">
+              Gunakan tautan unduhan di bawah jika tersedia untuk episode ini.
             </p>
           </div>
         )}
       </div>
 
-      {/* Control Actions & Server Switcher Bar */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border border-line bg-ink-2 p-3 sm:p-4">
-        {/* Mode Indicator & Toggles */}
-        <div className="flex flex-wrap items-center gap-2">
-          <span className="kicker text-muted">
-            Player Mode:
-          </span>
-          <span
-            className={`tag border ${
-              playerMode === "direct"
-                ? "border-accent bg-accent text-ink"
-                : "border-paper bg-paper text-ink"
-            }`}
+      {/* External tab escape hatch when third-party embed blocks iframe */}
+      {isIframeHostileEmbed && activeEmbedUrl && (
+        <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-frame bg-paper-2 px-4 py-3 text-sm">
+          <p className="text-muted">
+            Jika pemutar tidak tampil di dalam halaman karena batasan penyedia eksternal, buka
+            langsung di tab baru.
+          </p>
+          <a
+            href={activeEmbedUrl}
+            target="_blank"
+            rel="noopener noreferrer"
+            className="btn btn-primary btn-sm shrink-0"
           >
-            {playerMode === "direct" ? "HTML5 Direct Stream" : "Embed Player"}
+            <span>Buka pemutar di tab baru</span>
+            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
+          </a>
+        </div>
+      )}
+
+      {/* Control Actions & Server Mirror Bar */}
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-control border border-line bg-paper-2 p-3 sm:p-4">
+        <div className="flex flex-wrap items-center gap-2">
+          <span className="text-sm text-muted">Mode pemutar:</span>
+          <span className={`tag ${playerMode === "direct" ? "tag--accent" : "tag--signal"}`}>
+            {playerMode === "direct" ? "HTML5 direct" : "Embed"}
           </span>
 
           {activeEmbedUrl && activeDirectUrl && (
@@ -596,51 +631,47 @@ export function VideoPlayer({
                 setPlayerError(null);
                 setPlayerMode(playerMode === "direct" ? "embed" : "direct");
               }}
-              className="border border-line bg-ink px-3 py-1.5 text-xs font-bold uppercase tracking-wider text-paper transition-colors hover:border-accent hover:text-accent"
+              className="btn btn-sm btn-ghost"
             >
-              Ganti ke {playerMode === "direct" ? "Embed Player" : "Direct Player"}
+              Ganti ke {playerMode === "direct" ? "Embed" : "Direct"}
             </button>
           )}
 
           <button
             type="button"
             onClick={handleRetry}
-            className="grid h-8 w-8 place-items-center border border-line bg-ink text-muted transition-colors hover:border-accent hover:text-accent"
-            title="Reload Video"
+            className="grid h-10 w-10 place-items-center rounded-control border border-control text-ink transition-colors hover:border-ink"
+            title="Muat ulang video"
             aria-label="Muat ulang video"
           >
-            <RotateCcw className="h-3.5 w-3.5" />
+            <RotateCcw className="h-4 w-4" aria-hidden="true" />
           </button>
         </div>
 
-        {/* Server Selector Dropdown/Button */}
         {servers.length > 0 && (
           <div className="relative">
             <button
               type="button"
               onClick={() => setShowServerMenu(!showServerMenu)}
               disabled={isSwitchingServer}
-              className="btn btn-primary min-h-[40px] text-sm"
+              className="btn btn-primary btn-sm"
             >
               {isSwitchingServer ? (
-                <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                <Loader2 className="h-3.5 w-3.5 animate-spin" aria-hidden="true" />
               ) : (
-                <Server className="h-3.5 w-3.5" />
+                <Server className="h-3.5 w-3.5" aria-hidden="true" />
               )}
-              <span>Pilih Server / Mirror ({servers.length})</span>
+              <span>Cadangan pemutar ({servers.length})</span>
             </button>
 
-            {/* Server Dropdown Drawer */}
             {showServerMenu && (
-              <div className="absolute right-0 bottom-12 z-50 w-72 sm:w-80 border border-line bg-ink-2 p-4 shadow-sticker max-h-96 overflow-y-auto">
+              <div className="absolute bottom-12 right-0 z-50 max-h-96 w-72 overflow-y-auto rounded-control border border-frame bg-paper-2 p-4 sm:w-80">
                 <div className="mb-3 flex items-center justify-between border-b border-line pb-2.5">
-                  <h5 className="text-xs font-extrabold uppercase tracking-widest text-paper">
-                    Pilih Server Mirror
-                  </h5>
+                  <h5 className="text-sm font-medium text-ink">Pilih kualitas & mirror</h5>
                   <button
                     type="button"
                     onClick={() => setShowServerMenu(false)}
-                    className="text-xs font-bold uppercase tracking-wider text-muted hover:text-accent"
+                    className="text-xs text-muted transition-colors hover:text-ink"
                   >
                     Tutup
                   </button>
@@ -649,9 +680,7 @@ export function VideoPlayer({
                 <div className="space-y-3">
                   {servers.map((q) => (
                     <div key={q.quality} className="space-y-1.5">
-                      <span className="font-mono text-[10px] font-extrabold uppercase tracking-widest text-accent">
-                        {q.quality}
-                      </span>
+                      <span className="text-xs font-medium text-accent-text">{q.quality}</span>
                       <div className="grid grid-cols-2 gap-1.5">
                         {q.serverList.map((srv) => {
                           const isCurrent = activeServerId === srv.serverId;
@@ -660,10 +689,10 @@ export function VideoPlayer({
                               key={srv.serverId}
                               type="button"
                               onClick={() => handleSelectServer(srv.serverId)}
-                              className={`border px-2.5 py-1.5 text-left text-xs font-bold truncate transition-colors ${
+                              className={`truncate rounded-control border px-2.5 py-1.5 text-left text-xs transition-colors ${
                                 isCurrent
-                                  ? "border-accent bg-accent text-ink font-extrabold"
-                                  : "border-line bg-ink text-muted hover:border-paper hover:text-paper"
+                                  ? "border-accent bg-accent text-accent-ink"
+                                  : "border-line text-muted hover:border-control hover:text-ink"
                               }`}
                             >
                               {srv.title}

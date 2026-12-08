@@ -13,10 +13,12 @@ import {
   type Source,
 } from "../lib/api";
 
+type ListingAnime = AnimeItem & { source?: Source };
+
 interface AnimeListWithLoadMoreProps {
   source: Source;
   query?: string;
-  initialItems: AnimeItem[];
+  initialItems: ListingAnime[];
   initialPagination: Pagination;
   /** "listing" = ongoing/search (default). "genre" = genre browse. "browse" = status/sort directory. */
   mode?: "listing" | "genre" | "browse";
@@ -33,14 +35,15 @@ export function AnimeListWithLoadMore({
   mode = "listing",
   genreId,
   browseQuery,
-  editorial = true,
+  editorial = false,
 }: AnimeListWithLoadMoreProps) {
-  const [items, setItems] = useState<AnimeItem[]>(initialItems ?? []);
+  const [items, setItems] = useState<ListingAnime[]>(initialItems ?? []);
   const [pagination, setPagination] = useState<Pagination>(initialPagination);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const hasNext = Boolean(pagination?.hasNextPage) && !loading;
+  const useKomaGrid = editorial && items.length >= 7;
 
   const loadMore = useCallback(async () => {
     if (loading || !pagination?.hasNextPage) return;
@@ -63,9 +66,8 @@ export function AnimeListWithLoadMore({
         return;
       }
 
-      // Directory browsing may be unsupported upstream (e.g. oploverz).
       if ((response.data as { supported?: boolean })?.supported === false) {
-        setError((response.data as { note?: string }).note ?? "Filter tidak didukung untuk sumber ini.");
+        setError((response.data as { note?: string }).note ?? "Filter tidak didukung.");
         setPagination((prev) => ({ ...prev, hasNextPage: false, nextPage: null }));
         return;
       }
@@ -81,15 +83,15 @@ export function AnimeListWithLoadMore({
       );
 
       if (incoming.length === 0) {
-        // Upstream says there is a next page but returned nothing — stop offering more.
         setPagination((prev) => ({ ...prev, hasNextPage: false, nextPage: null }));
         return;
       }
 
       setItems((prev) => {
-        // Dedupe by anime id while preserving the API order across pages.
         const seen = new Set(prev.map((item) => item.id));
-        const fresh = incoming.filter((item) => item.id && !seen.has(item.id));
+        const fresh = incoming
+          .filter((item) => item.id && !seen.has(item.id))
+          .map<ListingAnime>((item) => ({ ...item, source }));
         return [...prev, ...fresh];
       });
     } catch (err) {
@@ -103,43 +105,41 @@ export function AnimeListWithLoadMore({
     }
   }, [loading, pagination, query, source, mode, genreId, browseQuery]);
 
-  const useEditorialGrid = editorial && items.length >= 5;
-
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="tag bg-accent text-ink font-display text-sm tracking-wider px-3 py-1">
-          {items.length} JUDUL
-        </div>
+      <div className="flex flex-wrap items-baseline justify-between gap-3 border-b border-line pb-3">
+        <span className="figure text-2xl text-ink">
+          {items.length}
+          <span className="ml-2 font-sans text-sm font-normal text-muted">judul</span>
+        </span>
         {pagination.totalPages && pagination.currentPage ? (
-          <span className="font-mono text-xs font-bold uppercase tracking-wider text-muted">
-            Halaman {pagination.currentPage}
-            {pagination.totalPages ? ` / ${pagination.totalPages}` : ""}
+          <span className="text-xs text-muted tabular-nums">
+            Halaman {pagination.currentPage} dari {pagination.totalPages}
           </span>
         ) : null}
       </div>
 
-      <div
-        className={
-          useEditorialGrid
-            ? "editorial-grid"
-            : "grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 2xl:grid-cols-6"
-        }
-      >
-        {items.map((anime, idx) => (
-          <AnimeCard
-            key={`${source}-${anime.id}`}
-            anime={anime}
-            source={source}
-            ribbon={mode === "listing" && !query && idx < 3 ? "NEW" : undefined}
-          />
-        ))}
+      <div className={useKomaGrid ? "koma-grid" : "poster-grid"}>
+        {items.map((anime, idx) => {
+          const itemSource = anime.source ?? source;
+          return (
+            <AnimeCard
+              key={`${itemSource}-${anime.id}`}
+              anime={anime}
+              source={itemSource}
+              featured={useKomaGrid && idx === 0}
+              sizes={
+                useKomaGrid && idx === 0
+                  ? "(max-width: 640px) 120px, (max-width: 1024px) 66vw, 40vw"
+                  : undefined
+              }
+            />
+          );
+        })}
       </div>
 
       {error && (
-        <div className="border border-dashed border-accent/60 bg-ink-2 p-4 text-center text-xs font-semibold text-accent">
-          {error}
-        </div>
+        <p className="empty-state text-accent-text">{error}</p>
       )}
 
       {hasNext && (
@@ -148,28 +148,25 @@ export function AnimeListWithLoadMore({
             type="button"
             onClick={loadMore}
             disabled={loading}
-            className="btn btn-primary"
+            aria-busy={loading}
+            className="btn btn-ghost"
           >
             {loading ? (
               <>
-                <Loader2 className="h-4 w-4 animate-spin" />
-                <span>Memuat...</span>
+                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
+                <span>Memuat…</span>
               </>
             ) : (
-              <span>Muat Lebih Banyak</span>
+              <span>Muat lebih banyak</span>
             )}
           </button>
         </div>
       )}
 
       {!hasNext && !error && (
-        <div className="flex items-center justify-center gap-3 pt-2 text-xs font-bold uppercase tracking-widest text-muted">
-          <span className="h-px w-12 bg-line" aria-hidden="true" />
-          <span>
-            <span className="label-jp text-accent mr-1.5">終</span>· Semua Judul Ditampilkan
-          </span>
-          <span className="h-px w-12 bg-line" aria-hidden="true" />
-        </div>
+        <p className="pt-2 text-center text-sm text-muted">
+          Semua judul sudah ditampilkan
+        </p>
       )}
     </div>
   );

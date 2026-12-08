@@ -273,7 +273,12 @@ const normalizePagination = (input: any): Pagination => {
 // "odcdn" in the legacy check was shorthand for the direct-file CDN documented
 // in README.md ("cdn.odcloud.net/anime/...mp4"); "odcdn" itself is not a real
 // domain (it is not even a substring of "cdn.odcloud.net").
-const STREAM_EMBED_DOMAINS: readonly string[] = ["desustream.net", "odcloud.net"];
+const STREAM_EMBED_DOMAINS: readonly string[] = [
+  "desustream.net",
+  "desustream.com",
+  "desustream.info",
+  "odcloud.net",
+];
 
 const EMBED_MAX_REDIRECTS = 3;
 const EMBED_MAX_RESPONSE_BYTES = 1_000_000;
@@ -289,9 +294,14 @@ const VIDEO_URL_PATTERN = /\bvideoURL\s*=\s*["']([^"']+)["']/i;
 // <source src="..."> with any attribute order; `\ssrc` (whitespace directly
 // before the attribute) keeps data-src lookalikes from matching.
 const SOURCE_SRC_PATTERN = /<source\b[^>]*\ssrc\s*=\s*["']([^"']+)["']/i;
+// PlayerJS config fallback: file:"..."
+const FILE_URL_PATTERN = /\bfile\s*:\s*["']([^"']+)["']/i;
 // Scraped values must point at a media file (.mp4/.m3u8, matching the media
-// pattern used across the codebase) — not just any extractable string.
+// pattern used across the codebase) — IP-locked googlevideo URLs are excluded.
 const MEDIA_FILE_PATTERN = /\.(?:mp4|m3u8)(?:[?#].*)?$/i;
+
+const isAllowedMediaUrl = (url: URL): boolean =>
+  MEDIA_FILE_PATTERN.test(url.pathname + url.search);
 
 // Apex or any subdomain of the two intended providers.
 const isAllowedEmbedHost = (hostname: string): boolean =>
@@ -714,10 +724,11 @@ const toSafeDirectUrl = async (
   baseUrl: URL,
   deadline: number,
 ): Promise<string | null> => {
-  const url = asPublicHttpUrl(candidate.trim(), baseUrl);
+  const decoded = candidate.trim().replace(/&amp;/g, "&");
+  const url = asPublicHttpUrl(decoded, baseUrl);
   // Reject malformed/non-media scrapes (javascript:, plain text, HTML pages):
-  // only .mp4/.m3u8 paths, matching the codebase-wide media pattern.
-  if (!url || !MEDIA_FILE_PATTERN.test(url.pathname + url.search)) {
+  // only .mp4/.m3u8 paths or googlevideo /videoplayback streams.
+  if (!url || !isAllowedMediaUrl(url)) {
     return null;
   }
   if (!(await isPublicDestination(url, deadline))) {
@@ -741,7 +752,7 @@ export const extractDirectStream = async (
 
   // Already a direct media link — any provider's public CDN passes through
   // untouched (kuramanime/oploverz included); no scraping is involved.
-  if (/\.(?:mp4|m3u8)(?:\?.*)?$/i.test(url.pathname + url.search)) {
+  if (isAllowedMediaUrl(url)) {
     return url.toString();
   }
 
@@ -766,6 +777,10 @@ export const extractDirectStream = async (
     if (srcMatch?.[1]) {
       return await toSafeDirectUrl(srcMatch[1], url, deadline);
     }
+    const fileMatch = text.match(FILE_URL_PATTERN);
+    if (fileMatch?.[1]) {
+      return await toSafeDirectUrl(fileMatch[1], url, deadline);
+    }
     return null;
   } catch {
     // Network/timeout/parsing failures degrade to the embed player upstream.
@@ -787,37 +802,56 @@ export const normalizeOngoing = (
     upstream?.results ??
     [];
 
-  const items = Array.isArray(list)
-    ? list.map((item: any) => {
-        const itemSlug = item?.animeSlug ?? item?.slug;
-        const itemId = item?.animeId ?? item?.id;
-        const combinedId = itemSlug && itemId ? `${itemId}|${itemSlug}` : null;
-        const id =
-          combinedId ||
-          itemSlug ||
-          itemId ||
-          item?.animeId ||
-          item?.anime_id ||
-          item?.linkId ||
-          (item?.title ? slugify(item.title) : undefined) ||
-          "";
-        return {
-          id,
-          title: item?.title || item?.name || "Untitled",
-          poster: item?.poster || item?.thumbnail || item?.image || null,
-          episodes:
-            item?.episodes ?? item?.episode ?? item?.last_episode ?? null,
-          latestReleaseDate:
-            item?.latestReleaseDate ??
-            item?.releaseDate ??
-            item?.uploadedOn ??
-            null,
-          releaseDay: item?.releaseDay ?? item?.day ?? null,
-          score: item?.score ?? item?.highlight ?? item?.rating ?? null,
-          type: item?.type?.title ?? item?.type ?? null,
-        };
-      })
-    : [];
+  const seenIds = new Set<string>();
+  const items: OngoingAnimeItem[] = [];
+  if (Array.isArray(list)) {
+    for (const item of list) {
+      const itemSlug = item?.animeSlug ?? item?.slug;
+      const itemId = item?.animeId ?? item?.id;
+      const combinedId = itemSlug && itemId ? `${itemId}|${itemSlug}` : null;
+      const hrefSlug =
+        typeof item?.href === "string"
+          ? item.href.split("/").filter(Boolean).pop()
+          : undefined;
+      const rawSlug =
+        combinedId ||
+        itemSlug ||
+        itemId ||
+        item?.linkId ||
+        hrefSlug ||
+        (item?.title ? slugify(item.title) : undefined) ||
+        "";
+      // Recover anime detail slug when home release feeds emit episode-level slugs (e.g. oploverz/home).
+      const isEpisodeSlug = /-episode-\d+/i.test(rawSlug) && !itemSlug && !itemId;
+      const id = isEpisodeSlug ? rawSlug.replace(/-episode-\d+.*$/i, "") : rawSlug;
+      if (!id || seenIds.has(id)) continue;
+      seenIds.add(id);
+
+      const rawSeriesName =
+        typeof item?.seriesName === "string"
+          ? item.seriesName.split(/[\t\r\n]+/)[0]?.trim()
+          : "";
+      const fallbackTitle = (item?.title || item?.name || "Untitled")
+        .replace(/\s+Episode\s+\d+.*$/i, "")
+        .trim();
+
+      items.push({
+        id,
+        title: rawSeriesName || fallbackTitle || item?.title || "Untitled",
+        poster: item?.poster || item?.thumbnail || item?.image || null,
+        episodes:
+          item?.episodes ?? item?.episode ?? item?.last_episode ?? null,
+        latestReleaseDate:
+          item?.latestReleaseDate ??
+          item?.releaseDate ??
+          item?.uploadedOn ??
+          null,
+        releaseDay: item?.releaseDay ?? item?.day ?? null,
+        score: item?.score ?? item?.highlight ?? item?.rating ?? null,
+        type: item?.type?.title ?? item?.type ?? null,
+      });
+    }
+  }
 
   const payload: OngoingAnimeResponse = {
     items,
@@ -1082,10 +1116,14 @@ export const normalizeEpisodeDetail = async (
   const normalizeEpRef = (ep: any) => {
     if (!ep) return null;
     if (typeof ep === "string") return { episodeId: ep, title: null };
+    const epIdFromHref =
+      typeof ep?.href === "string"
+        ? ep.href.split("/").filter(Boolean).pop() ?? ""
+        : "";
     const epId =
       ep?.animeId && ep?.animeSlug && ep?.episodeId
         ? `${ep.animeId}|${ep.animeSlug}|${ep.episodeId}`
-        : ep?.episodeId || ep?.id || ep?.slug || "";
+        : ep?.episodeId || ep?.id || ep?.slug || epIdFromHref;
     if (!epId) return null;
     return {
       episodeId: epId,
@@ -1113,7 +1151,7 @@ export const normalizeEpisodeDetail = async (
       details?.id ||
       details?.slug ||
       "",
-    animeId: details?.animeId || data?.animeId || null,
+    animeId: details?.animeId || details?.seriesSlug || data?.animeId || null,
     title: details?.episodeTitle || details?.title || details?.name || null,
     streaming: {
       url: rawStreamingUrl,

@@ -12,7 +12,7 @@ interface SearchBarProps {
 }
 
 export function SearchBar({
-  placeholder = "Cari judul anime (misal: Naruto, Jujutsu, Solo)...",
+  placeholder = "Cari judul anime",
   className = "",
   autoFocus = false,
   onEscape,
@@ -28,7 +28,6 @@ export function SearchBar({
     setValue(searchParams.get("q") ?? "");
   }, [searchParams]);
 
-  // Keyboard shortcut: press "/" to focus visible search input
   useEffect(() => {
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key !== "/" || e.ctrlKey || e.metaKey || e.altKey) return;
@@ -89,78 +88,56 @@ export function SearchBar({
       aria-label="Pencarian anime"
       aria-busy={isPending}
       onSubmit={handleSubmit}
-      className={`group relative flex h-11 lg:h-10 w-full items-stretch border border-line bg-ink-2 transition-[border-color,box-shadow] duration-150 motion-reduce:transition-none hover:border-muted/75 focus-within:border-accent focus-within:shadow-[0_0_0_1px_#FF3B4A,4px_4px_0_0_rgba(255,59,74,0.45)] ${className}`}
+      className={`flex w-full items-center gap-2 ${className}`}
     >
-      <label htmlFor={inputId} className="sr-only">
-        Cari judul anime
-      </label>
-
-      <div
-        className="pointer-events-none flex h-full shrink-0 items-center pl-3.5 pr-1 text-muted transition-colors duration-150 group-focus-within:text-accent"
-        aria-hidden="true"
-      >
-        <Search className="block h-4 w-4" />
-      </div>
-
-      <input
-        id={inputId}
-        ref={inputRef}
-        type="text"
-        autoFocus={autoFocus}
-        className="h-full min-w-0 flex-1 bg-transparent px-2 text-sm font-medium text-paper placeholder:text-muted/85 truncate outline-none focus:outline-none focus-visible:outline-none"
-        placeholder={placeholder}
-        value={value}
-        onChange={(e) => setValue(e.target.value)}
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.currentTarget.blur();
-            onEscape?.();
-          }
-        }}
-      />
-
-      {!value && (
-        <kbd
-          aria-hidden="true"
-          className="pointer-events-none mr-2 hidden select-none self-center border border-line bg-ink px-1.5 py-0.5 font-mono text-[10px] font-bold leading-none text-muted sm:inline-flex group-focus-within:hidden"
-        >
-          /
-        </kbd>
-      )}
-
-      {value && (
-        <button
-          type="button"
-          onClick={() => {
-            handleClear();
-            inputRef.current?.focus();
+      <div className="search-box min-w-0 flex-1">
+        <label htmlFor={inputId} className="sr-only">
+          Cari judul anime
+        </label>
+        <Search className="h-4 w-4 shrink-0 text-muted" aria-hidden="true" />
+        <input
+          id={inputId}
+          ref={inputRef}
+          type="text"
+          autoFocus={autoFocus}
+          className="min-w-0 flex-1 bg-transparent text-sm text-ink placeholder:text-muted focus:outline-none"
+          placeholder={placeholder}
+          value={value}
+          onChange={(e) => setValue(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.currentTarget.blur();
+              onEscape?.();
+            }
           }}
-          aria-label="Hapus pencarian"
-          className="flex h-full w-11 lg:w-9 shrink-0 items-center justify-center text-muted transition-colors duration-150 hover:text-paper focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent"
-        >
-          <X className="h-4 w-4" />
-        </button>
-      )}
+        />
+        {value && (
+          <button
+            type="button"
+            onClick={() => {
+              handleClear();
+              inputRef.current?.focus();
+            }}
+            aria-label="Hapus pencarian"
+            className="grid h-7 w-7 shrink-0 place-items-center rounded-control text-muted transition-colors hover:text-ink"
+          >
+            <X className="h-4 w-4" aria-hidden="true" />
+          </button>
+        )}
+      </div>
 
       <button
         type="submit"
         disabled={isPending}
         aria-label="Jalankan pencarian"
-        className="inline-flex h-full shrink-0 items-center justify-center gap-1.5 border-l border-line bg-accent px-4 sm:px-5 font-display text-sm uppercase tracking-wider text-ink transition-colors duration-150 group-focus-within:border-accent hover:bg-accent-hover active:bg-accent-deep focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-paper disabled:opacity-70"
+        className="btn btn-primary btn-sm shrink-0"
       >
         {isPending ? (
-          <Loader2 className="h-4 w-4 animate-spin" />
+          <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
         ) : (
           <span>Cari</span>
         )}
       </button>
-
-      {isPending && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px] bg-paper/80 animate-pulse"
-        />
-      )}
     </form>
   );
 }

@@ -16,7 +16,8 @@ export function Pagination({
 }: PaginationProps) {
   const prevDisabled = currentPage <= 1;
   const nextDisabled =
-    hasNextPage === false || (typeof totalPages === "number" ? currentPage >= totalPages : false);
+    hasNextPage === false ||
+    (typeof totalPages === "number" ? currentPage >= totalPages : false);
 
   const prevPage = Math.max(1, currentPage - 1);
   const nextPage = currentPage + 1;
@@ -24,16 +25,12 @@ export function Pagination({
   if (prevDisabled && nextDisabled) return null;
 
   return (
-    <div className="panel mt-6 flex flex-wrap items-center justify-between gap-4 p-4">
-      <div className="flex items-center gap-3">
-        <span className="tag bg-accent text-ink font-display text-sm tracking-wider px-3 py-1">
-          HALAMAN {currentPage}
-        </span>
-        {totalPages && (
-          <span className="text-xs font-bold uppercase tracking-wider text-muted">
-            dari {totalPages} halaman
-          </span>
-        )}
+    <div className="mt-6 flex flex-wrap items-center justify-between gap-4 border-t border-line pt-5">
+      <div className="flex items-baseline gap-3">
+        <span className="figure text-2xl text-ink">{currentPage}</span>
+        {totalPages ? (
+          <span className="text-sm text-muted">dari {totalPages} halaman</span>
+        ) : null}
       </div>
 
       <div className="flex items-center gap-2.5">
@@ -41,13 +38,13 @@ export function Pagination({
           disabled={prevDisabled}
           href={buildHref && !prevDisabled ? buildHref(prevPage) : undefined}
           label="Sebelumnya"
-          icon={<ChevronLeft className="h-4 w-4" />}
+          icon={<ChevronLeft className="h-4 w-4" aria-hidden="true" />}
         />
         <PageButton
           disabled={nextDisabled}
           href={buildHref && !nextDisabled ? buildHref(nextPage) : undefined}
           label="Berikutnya"
-          icon={<ChevronRight className="h-4 w-4" />}
+          icon={<ChevronRight className="h-4 w-4" aria-hidden="true" />}
           reverse
         />
       </div>
@@ -70,7 +67,10 @@ function PageButton({
 }) {
   if (disabled || !href) {
     return (
-      <span className="inline-flex min-h-[44px] cursor-not-allowed items-center gap-1.5 border border-line/60 bg-ink px-4 text-xs font-bold uppercase tracking-wider text-muted/40">
+      <span
+        aria-disabled="true"
+        className="btn btn-sm btn-ghost opacity-45"
+      >
         {!reverse && icon}
         <span>{label}</span>
         {reverse && icon}
@@ -79,7 +79,7 @@ function PageButton({
   }
 
   return (
-    <Link href={href} className="btn btn-dark text-sm">
+    <Link href={href} className="btn btn-sm btn-ghost">
       {!reverse && icon}
       <span>{label}</span>
       {reverse && icon}

@@ -1,24 +1,30 @@
-import { CalendarClock, Radio } from "lucide-react";
+import Link from "next/link";
 import { AnimeCard } from "../../components/AnimeCard";
 import { ErrorState } from "../../components/ErrorState";
+import { SafeImage } from "../../components/SafeImage";
 import { SectionHeader } from "../../components/SectionHeader";
 import {
-  SOURCES,
+  DEFAULT_SOURCE,
   WEEK_DAYS,
   currentWibDay,
   getOngoing,
   getSchedule,
   isValidSource,
-  pickSource,
   type ScheduleItem,
   type Source,
 } from "../../lib/api";
+import {
+  ENRICHMENT_SOURCES,
+  PLAYABLE_SOURCES,
+  SOURCE_PRIORITY,
+  normalizeTitleKey,
+} from "../../lib/unified";
 
 interface PageProps {
   searchParams?: Record<string, string | string[]>;
 }
 
-interface AggregatedScheduleItem extends ScheduleItem {
+interface PlayableScheduleItem extends ScheduleItem {
   source: Source;
 }
 
@@ -35,7 +41,6 @@ const DAY_INDEX: Record<string, number> = {
   sunday: 6,
 };
 
-// Purely decorative kanji weekday stamps (Monday..Sunday).
 const DAY_KANJI: Record<string, string> = {
   monday: "月",
   tuesday: "火",
@@ -46,7 +51,6 @@ const DAY_KANJI: Record<string, string> = {
   sunday: "日",
 };
 
-// Current wall-clock minutes since midnight in WIB (schedule times are WIB).
 const wibMinutesNow = (): number => {
   try {
     const parts = new Intl.DateTimeFormat("en-GB", {
@@ -68,9 +72,13 @@ const minutesFromTime = (releaseTime: string): number | null => {
   return Number(match[1]) * 60 + Number(match[2]);
 };
 
-// "Sudah Tayang" vs "Akan Tayang" derived from the upstream WIB schedule time
-// and the current WIB clock — never fabricated. Items without a time get no
-// indicator (e.g. otakudesu schedule has none upstream).
+const formatClock = (releaseTime: string): string => {
+  const match = releaseTime.match(/(\d{1,2}):(\d{2})/);
+  if (!match) return releaseTime;
+  const hh = match[1].padStart(2, "0");
+  return `${hh}:${match[2]} WIB`;
+};
+
 const airStatusFor = (
   item: ScheduleItem,
   activeDay: string,
@@ -88,33 +96,20 @@ const airStatusFor = (
   return diff <= 6 && diff >= 5 ? "released" : "upcoming";
 };
 
-// Normalize title for cross-source deduplication & poster matching without
-// merging distinct seasons.
-const normalizeTitleKey = (title: string): string =>
-  title
-    .toLowerCase()
-    .replace(/\((uncen|dual subs|sub indo|subtitle indonesia)\)/gi, "")
-    .replace(/\b(subtitle indonesia|sub indo)\b/gi, "")
-    .replace(/[^a-z0-9]+/g, " ")
-    .trim();
-
-const qualityScore = (item: AggregatedScheduleItem): number => {
-  let score = 0;
-  if (item.poster && item.poster.trim()) score += 4;
-  if (item.releaseTime && item.releaseTime.trim()) score += 2;
+const qualityScore = (item: PlayableScheduleItem): number => {
+  let score = SOURCE_PRIORITY[item.source];
+  if (item.poster && item.poster.trim()) score += 12;
+  if (item.releaseTime && item.releaseTime.trim()) score += 6;
   if (item.episode !== null && item.episode !== undefined && String(item.episode).trim()) {
-    score += 1;
+    score += 2;
   }
-  if (item.type && item.type.trim()) score += 1;
-  // Prefer streamable sources over download-only Lendrive when both carry posters.
-  if (item.source !== "lendrive") score += 1;
   return score;
 };
 
-const mergeAndDedupe = (
-  entries: AggregatedScheduleItem[],
-): AggregatedScheduleItem[] => {
-  const byTitle = new Map<string, AggregatedScheduleItem>();
+const mergePlayableSchedule = (
+  entries: PlayableScheduleItem[],
+): PlayableScheduleItem[] => {
+  const byTitle = new Map<string, PlayableScheduleItem>();
 
   for (const entry of entries) {
     if (!entry.id) continue;
@@ -126,12 +121,7 @@ const mergeAndDedupe = (
       continue;
     }
 
-    const incomingScore = qualityScore(entry);
-    const existingScore = qualityScore(existing);
-
-    if (incomingScore > existingScore) {
-      // Keep the winner's id & source intact so the card link never 404s;
-      // only backfill missing display metadata from the lower-priority duplicate.
+    if (qualityScore(entry) > qualityScore(existing)) {
       byTitle.set(key, {
         ...entry,
         poster: entry.poster || existing.poster,
@@ -151,132 +141,111 @@ const mergeAndDedupe = (
   }
 
   return Array.from(byTitle.values()).sort((a, b) => {
-    const aHasPoster = Boolean(a.poster && a.poster.trim());
-    const bHasPoster = Boolean(b.poster && b.poster.trim());
-    if (aHasPoster !== bHasPoster) return aHasPoster ? -1 : 1;
-
     const aMin = a.releaseTime ? minutesFromTime(a.releaseTime) : null;
     const bMin = b.releaseTime ? minutesFromTime(b.releaseTime) : null;
     if (aMin !== null && bMin !== null && aMin !== bMin) return aMin - bMin;
     if (aMin !== null && bMin === null) return -1;
     if (aMin === null && bMin !== null) return 1;
-
     return a.title.localeCompare(b.title);
   });
 };
 
-const buildScheduleHref = (
-  source: Source,
-  day: string,
-  filter: "all" | Source,
-): string => {
-  const params = new URLSearchParams();
-  params.set("source", source);
-  params.set("day", day);
-  if (filter !== "all") {
-    params.set("filter", filter);
-  }
-  return `/schedule?${params.toString()}`;
-};
-
 export default async function SchedulePage({ searchParams }: PageProps) {
-  const navSource = pickSource(getParam(searchParams?.source));
   const today = currentWibDay();
   const dayParam = getParam(searchParams?.day);
   const activeDay =
     dayParam && WEEK_DAYS.some((d) => d.id === dayParam) ? dayParam : today;
 
-  const filterParam = getParam(searchParams?.filter);
-  const activeFilter: "all" | Source = isValidSource(filterParam)
-    ? filterParam
-    : "all";
+  // Query playable schedules (otakudesu + oploverz) plus silent enrichers
+  // (lendrive + kuramanime + otakudesu ongoing) to backfill missing posters
+  // and WIB air times without exposing broken/download-only links.
+  const allScheduleSources: Source[] = [...PLAYABLE_SOURCES, ...ENRICHMENT_SOURCES];
 
-  // Fetch all source schedules + ongoing poster catalogs in parallel so items
-  // lacking posters (e.g., Otakudesu schedule) are enriched automatically from
-  // Lendrive, Nekokun, and Ongoing listings.
-  const posterCatalogSources: Source[] = ["otakudesu", "nekokun", "lendrive"];
-
-  const [settledSchedules, settledOngoing] = await Promise.all([
+  const [settledSchedules, ongoingPage1, ongoingPage2] = await Promise.all([
     Promise.allSettled(
-      SOURCES.map(async (src) => ({
-        requestedSource: src.id,
-        result: await getSchedule(src.id, activeDay),
+      allScheduleSources.map(async (src) => ({
+        requestedSource: src,
+        result: await getSchedule(src, activeDay),
       })),
     ),
-    Promise.allSettled(
-      posterCatalogSources.map(async (src) => ({
-        source: src,
-        result: await getOngoing(src, 1),
-      })),
-    ),
+    getOngoing(DEFAULT_SOURCE, 1),
+    getOngoing(DEFAULT_SOURCE, 2),
   ]);
 
-  const perSourceItems: Record<Source, AggregatedScheduleItem[]> = {
-    otakudesu: [],
-    nekokun: [],
-    lendrive: [],
-    kuramanime: [],
-    oploverz: [],
-  };
+  const playableEntries: PlayableScheduleItem[] = [];
   const posterById = new Map<string, string>();
   const posterByTitle = new Map<string, string>();
-  const failedSources: string[] = [];
+  const timeByTitle = new Map<string, string>();
+  const failedPlayable: string[] = [];
   let firstErrorMessage: string | null = null;
 
-  const indexPoster = (
+  const indexMetadata = (
     src: Source,
     id: string,
     title: string,
     poster: string | null | undefined,
+    releaseTime: string | null | undefined,
   ) => {
-    const clean = poster?.trim();
-    if (!clean) return;
-    if (id && !posterById.has(`${src}:${id}`)) {
-      posterById.set(`${src}:${id}`, clean);
+    const cleanPoster = poster?.trim();
+    if (cleanPoster) {
+      if (id && !posterById.has(`${src}:${id}`)) {
+        posterById.set(`${src}:${id}`, cleanPoster);
+      }
+      const titleKey = normalizeTitleKey(title);
+      if (titleKey && !posterByTitle.has(titleKey)) {
+        posterByTitle.set(titleKey, cleanPoster);
+      }
     }
-    const titleKey = normalizeTitleKey(title);
-    if (titleKey && !posterByTitle.has(titleKey)) {
-      posterByTitle.set(titleKey, clean);
+    const cleanTime = releaseTime?.trim();
+    if (cleanTime && minutesFromTime(cleanTime) !== null) {
+      const titleKey = normalizeTitleKey(title);
+      if (titleKey && !timeByTitle.has(titleKey)) {
+        timeByTitle.set(titleKey, cleanTime);
+      }
     }
   };
 
-  for (const outcome of settledOngoing) {
-    if (outcome.status !== "fulfilled") continue;
-    const { source: src, result } = outcome.value;
-    for (const item of result.data?.items ?? []) {
-      indexPoster(src, item.id, item.title, item.poster);
-    }
+  for (const item of [...(ongoingPage1.data?.items ?? []), ...(ongoingPage2.data?.items ?? [])]) {
+    indexMetadata(DEFAULT_SOURCE, item.id, item.title, item.poster, null);
   }
 
   for (const outcome of settledSchedules) {
     if (outcome.status === "rejected") {
-      firstErrorMessage ??= "Gagal memuat jadwal dari upstream.";
+      firstErrorMessage ??= "Gagal memuat jadwal tayang.";
       continue;
     }
 
     const { requestedSource, result } = outcome.value;
+    const isPlayableRequested = PLAYABLE_SOURCES.includes(requestedSource);
     const data = result.data;
 
     if (!data) {
-      failedSources.push(requestedSource);
-      if (result.error && !firstErrorMessage) {
-        firstErrorMessage = result.error;
+      if (isPlayableRequested) {
+        failedPlayable.push(requestedSource);
+        if (result.error && !firstErrorMessage) firstErrorMessage = result.error;
       }
       continue;
     }
 
-    // If the BFF failed over to another upstream, tag items with the actual
-    // owning source so clicking a card routes to a valid anime ID.
     const actualSource: Source =
       data.meta?.fallbackUsed && isValidSource(data.meta.actualSource)
         ? data.meta.actualSource
         : requestedSource;
 
-    // Index posters across all returned days (free — already in the payload).
     for (const day of data.days) {
       for (const item of day.animeList) {
-        indexPoster(actualSource, item.id, item.title, item.poster);
+        indexMetadata(
+          actualSource,
+          item.id,
+          item.title,
+          item.poster,
+          day.id === activeDay ? item.releaseTime : null,
+        );
       }
+    }
+
+    if (!PLAYABLE_SOURCES.includes(actualSource)) {
+      continue;
     }
 
     const dayBucket =
@@ -284,29 +253,24 @@ export default async function SchedulePage({ searchParams }: PageProps) {
       data.days.find((d) => d.id === data.activeDay) ??
       null;
 
-    const list = (dayBucket?.animeList ?? [])
-      .filter((item) => Boolean(item.id))
-      .map<AggregatedScheduleItem>((item) => ({
+    for (const item of dayBucket?.animeList ?? []) {
+      if (!item.id) continue;
+      playableEntries.push({
         ...item,
         source: actualSource,
-      }));
-
-    if (perSourceItems[actualSource].length === 0) {
-      perSourceItems[actualSource] = list;
+      });
     }
   }
 
   const posterTitleEntries = Array.from(posterByTitle.entries());
-  const resolvePoster = (item: AggregatedScheduleItem): string | null => {
+  const resolvePoster = (item: PlayableScheduleItem): string | null => {
     if (item.poster && item.poster.trim()) return item.poster;
     const exactId = posterById.get(`${item.source}:${item.id}`);
     if (exactId) return exactId;
-
     const key = normalizeTitleKey(item.title);
     if (!key) return null;
     const exactTitle = posterByTitle.get(key);
     if (exactTitle) return exactTitle;
-
     if (key.length >= 10) {
       for (const [knownKey, url] of posterTitleEntries) {
         if (
@@ -320,211 +284,196 @@ export default async function SchedulePage({ searchParams }: PageProps) {
     return null;
   };
 
-  for (const src of SOURCES) {
-    perSourceItems[src.id] = perSourceItems[src.id].map((item) => ({
-      ...item,
-      poster: resolvePoster(item),
-    }));
-  }
+  const resolveTime = (item: PlayableScheduleItem): string | null => {
+    if (item.releaseTime && minutesFromTime(item.releaseTime) !== null) {
+      return item.releaseTime;
+    }
+    const key = normalizeTitleKey(item.title);
+    return key ? timeByTitle.get(key) ?? null : null;
+  };
 
-  // Feed streamable poster-rich sources first, then lendrive & otakudesu, into
-  // the score-based deduper.
-  const allAggregated = mergeAndDedupe([
-    ...perSourceItems.nekokun,
-    ...perSourceItems.otakudesu,
-    ...perSourceItems.kuramanime,
-    ...perSourceItems.oploverz,
-    ...perSourceItems.lendrive,
-  ]);
+  const enriched = playableEntries.map((item) => ({
+    ...item,
+    poster: resolvePoster(item),
+    releaseTime: resolveTime(item),
+  }));
 
-  const displayedItems =
-    activeFilter === "all"
-      ? allAggregated
-      : mergeAndDedupe(perSourceItems[activeFilter]);
+  const scheduleItems = mergePlayableSchedule(enriched);
+  const timedItems = scheduleItems.filter(
+    (item) => item.releaseTime && minutesFromTime(item.releaseTime) !== null,
+  );
+  const untimedItems = scheduleItems.filter(
+    (item) => !item.releaseTime || minutesFromTime(item.releaseTime) === null,
+  );
 
   const activeDayLabel =
     WEEK_DAYS.find((d) => d.id === activeDay)?.label ?? activeDay;
-  const allFailed = failedSources.length === SOURCES.length;
+  const todayLabel = WEEK_DAYS.find((d) => d.id === today)?.label ?? today;
+  const allFailed = failedPlayable.length === PLAYABLE_SOURCES.length;
 
   return (
-    <div className="page-shell space-y-10 pt-6 md:pt-8">
-      {/* Schedule Source Filter Strip (Aggregated by default) */}
-      <div className="border border-line bg-ink-2 px-4 py-3">
-        <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
-          <div className="flex items-center gap-3">
-            <div className="grid h-9 w-9 shrink-0 place-items-center border border-accent bg-accent text-ink">
-              <Radio className="h-4 w-4" />
-            </div>
-            <div>
-              <div className="flex items-center gap-2">
-                <span className="label-jp text-[11px] text-accent">全ソース統合</span>
-                <span className="kicker text-muted">{SOURCES.length} API Digabung</span>
-              </div>
-              <h4 className="font-display text-lg uppercase tracking-poster text-paper leading-none mt-0.5">
-                Filter Sumber Jadwal
-              </h4>
-            </div>
-          </div>
-
-          <div className="flex flex-wrap items-center gap-2">
-            <a
-              href={buildScheduleHref(navSource, activeDay, "all")}
-              aria-current={activeFilter === "all" ? "page" : undefined}
-              className={`inline-flex min-h-[40px] items-center gap-2 border px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider transition-all duration-150 ${
-                activeFilter === "all"
-                  ? "-translate-y-0.5 border-accent bg-accent text-ink shadow-sticker-paper"
-                  : "border-line bg-ink text-muted hover:border-paper hover:text-paper"
-              }`}
-            >
-              <span>Semua Sumber</span>
-              <span
-                className={`px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
-                  activeFilter === "all"
-                    ? "bg-ink text-accent"
-                    : "bg-ink-3 text-muted"
-                }`}
-              >
-                {allAggregated.length}
-              </span>
-            </a>
-
-            {SOURCES.map((src) => {
-              const isActive = activeFilter === src.id;
-              const count = perSourceItems[src.id].length;
-              return (
-                <a
-                  key={src.id}
-                  href={buildScheduleHref(navSource, activeDay, src.id)}
-                  aria-current={isActive ? "page" : undefined}
-                  className={`inline-flex min-h-[40px] items-center gap-2 border px-3.5 py-1.5 text-xs font-extrabold uppercase tracking-wider transition-all duration-150 ${
-                    isActive
-                      ? "-translate-y-0.5 border-accent bg-accent text-ink shadow-sticker-paper"
-                      : "border-line bg-ink text-muted hover:border-paper hover:text-paper"
-                  }`}
-                >
-                  <span>{src.label}</span>
-                  <span
-                    className={`px-1.5 py-0.5 font-mono text-[10px] font-extrabold ${
-                      isActive
-                        ? "bg-ink text-accent"
-                        : "bg-ink-3 text-muted"
-                    }`}
-                  >
-                    {count}
-                  </span>
-                </a>
-              );
-            })}
-          </div>
-        </div>
-      </div>
-
-      <section className="space-y-6">
+    <div className="shell space-y-10 pb-8 pt-6 md:pt-8">
+      <section>
         <SectionHeader
-          title={`Jadwal Rilis — ${activeDayLabel}`}
-          subtitle={
-            activeFilter === "all"
-              ? "Gabungan jadwal dari Nekokun, Otakudesu, Kuramanime, Oploverz & Lendrive dengan pengayaan poster otomatis"
-              : `Menampilkan jadwal khusus dari sumber ${activeFilter} (zona waktu WIB)`
-          }
-          badge={activeFilter === "all" ? `${SOURCES.length} API` : activeFilter}
-          jp="放送スケジュール"
+          title={`Jadwal tayang ${activeDayLabel}`}
+          jp="番組表"
+          subtitle="Daftar anime yang tayang dan siap diputar langsung dalam zona waktu WIB."
           action={
-            <div className="inline-flex items-center gap-2 border border-accent bg-ink px-3.5 py-2 text-xs font-extrabold uppercase tracking-wider text-paper">
-              <CalendarClock className="h-4 w-4 text-accent" />
-              <span>Hari Ini: {WEEK_DAYS.find((d) => d.id === today)?.label ?? today}</span>
+            <div className="flex items-center gap-3">
+              <span className="text-sm font-medium text-muted">
+                Hari ini: {todayLabel}
+              </span>
+              {activeDay !== today && (
+                <Link href={`/schedule?day=${today}`} className="btn btn-sm btn-ghost">
+                  Ke hari ini
+                </Link>
+              )}
             </div>
           }
         />
 
-        {/* Sharp 7-day calendar navigation strip */}
-        <div className="grid grid-flow-col auto-cols-[minmax(108px,1fr)] gap-1.5 overflow-x-auto pb-1 md:grid-flow-row md:grid-cols-7">
+        {/* Seven-day Japanese broadcast booklet strip */}
+        <nav aria-label="Pilih hari tayang" className="schedule-days mt-6">
           {WEEK_DAYS.map((day) => {
             const isActive = day.id === activeDay;
             const isToday = day.id === today;
             const kanji = DAY_KANJI[day.id] ?? "";
             return (
-              <a
+              <Link
                 key={day.id}
-                href={buildScheduleHref(navSource, day.id, activeFilter)}
+                href={`/schedule?day=${day.id}`}
                 aria-current={isActive ? "page" : undefined}
-                className={`group flex min-h-[56px] items-center justify-between gap-2 border px-3.5 py-2.5 transition-all ${
-                  isActive
-                    ? "-translate-y-0.5 border-accent bg-accent text-ink shadow-sticker-paper"
-                    : "border-line bg-ink-2 text-muted hover:border-paper hover:text-paper"
-                }`}
+                title={isToday ? "Hari ini" : undefined}
               >
-                <div className="flex items-center gap-2">
-                  {kanji && (
-                    <span
-                      className={`label-jp text-lg leading-none ${
-                        isActive ? "text-ink" : "text-accent"
-                      }`}
-                    >
-                      {kanji}
-                    </span>
-                  )}
-                  <span className="text-xs font-extrabold uppercase tracking-wider">
-                    {day.label}
-                  </span>
-                </div>
-                {isToday && (
-                  <span
-                    className={`h-2 w-2 shrink-0 ${
-                      isActive ? "bg-ink" : "bg-accent"
-                    }`}
-                    title="Hari ini"
-                  />
-                )}
-              </a>
+                <span className="day-mark" aria-hidden="true">
+                  {kanji}
+                </span>
+                <span className="text-xs font-medium">{day.label}</span>
+                {isToday && <span className="visually-hidden">Hari ini</span>}
+              </Link>
             );
           })}
+        </nav>
+
+        <div className="mt-8 space-y-12">
+          {allFailed && scheduleItems.length === 0 ? (
+            <ErrorState
+              message={firstErrorMessage ?? "Gagal memuat jadwal tayang."}
+              action={
+                <a href={`/schedule?day=${activeDay}`} className="btn btn-primary">
+                  Muat ulang
+                </a>
+              }
+            />
+          ) : scheduleItems.length === 0 ? (
+            <p className="empty-state">
+              Belum ada jadwal rilis untuk hari {activeDayLabel}. Pilih hari lain pada tab di
+              atas.
+            </p>
+          ) : (
+            <>
+              {timedItems.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+                    <h3 className="text-ink">Slot jam tayang WIB</h3>
+                    <span className="text-xs text-muted tabular-nums">
+                      {timedItems.length} judul terjadwal
+                    </span>
+                  </div>
+
+                  <div className="index-list">
+                    {timedItems.map((item) => {
+                      const status = airStatusFor(item, activeDay, today);
+                      const href = `/anime/${encodeURIComponent(item.id)}?source=${item.source}`;
+                      return (
+                        <Link
+                          key={`time-${item.source}-${item.id}`}
+                          href={href}
+                          className="group flex flex-wrap items-center gap-4 border-b border-line py-3.5 transition-colors hover:bg-paper-2 sm:flex-nowrap sm:px-3"
+                        >
+                          <div className="w-24 shrink-0">
+                            <span className="font-display text-lg tabular-nums text-ink">
+                              {formatClock(item.releaseTime!)}
+                            </span>
+                            {status && (
+                              <span
+                                className={`mt-0.5 block text-xs font-medium ${
+                                  status === "released"
+                                    ? "text-signal"
+                                    : "text-accent-text"
+                                }`}
+                              >
+                                {status === "released" ? "Sudah tayang" : "Akan tayang"}
+                              </span>
+                            )}
+                          </div>
+
+                          <div className="relative aspect-[2/3] w-14 shrink-0 overflow-hidden border border-frame bg-paper-3 transition-colors group-hover:border-accent">
+                            <SafeImage
+                              src={item.poster}
+                              alt={`Poster ${item.title}`}
+                              sizes="56px"
+                              className="object-cover"
+                            />
+                          </div>
+
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="line-clamp-2 text-sm font-medium text-ink sm:text-base">
+                              {item.title}
+                            </p>
+                            <div className="flex flex-wrap gap-x-3 text-xs text-muted tabular-nums">
+                              <span>
+                                {item.episode ? `Episode ${item.episode}` : "Episode baru"}
+                              </span>
+                              {item.type && <span>{item.type}</span>}
+                            </div>
+                          </div>
+
+                          <span className="hidden text-xs font-medium text-muted group-hover:text-ink sm:inline">
+                            Tonton
+                          </span>
+                        </Link>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {untimedItems.length > 0 && (
+                <div className="space-y-4">
+                  <div className="flex flex-wrap items-baseline justify-between gap-2 border-b border-line pb-3">
+                    <h3 className="text-ink">
+                      {timedItems.length > 0
+                        ? "Tayang hari ini (tanpa jam rinci)"
+                        : `Daftar rilis hari ${activeDayLabel}`}
+                    </h3>
+                    <span className="text-xs text-muted tabular-nums">
+                      {untimedItems.length} judul
+                    </span>
+                  </div>
+
+                  <div className="poster-grid">
+                    {untimedItems.map((item) => (
+                      <AnimeCard
+                        key={`${item.source}-${item.id}`}
+                        anime={{
+                          id: item.id,
+                          title: item.title,
+                          poster: item.poster,
+                          episodes: item.episode,
+                          latestReleaseDate: null,
+                          releaseDay: null,
+                          type: item.type ?? null,
+                        }}
+                        source={item.source}
+                      />
+                    ))}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
         </div>
-
-        {failedSources.length > 0 && !allFailed && (
-          <div className="panel border-dashed px-4 py-3 text-xs font-semibold text-muted">
-            Sebagian sumber sedang tidak merespons ({failedSources.join(", ")}). Menampilkan jadwal dari sumber lain yang aktif.
-          </div>
-        )}
-
-        {allFailed && displayedItems.length === 0 ? (
-          <ErrorState
-            message={firstErrorMessage ?? "Gagal memuat jadwal dari semua sumber."}
-            action={
-              <a
-                href={buildScheduleHref(navSource, activeDay, activeFilter)}
-                className="btn btn-primary"
-              >
-                Muat Ulang
-              </a>
-            }
-          />
-        ) : displayedItems.length === 0 ? (
-          <div className="panel border-dashed p-12 text-center text-sm font-semibold text-muted">
-            Tidak ada jadwal rilis untuk hari {activeDayLabel}
-            {activeFilter === "all" ? "." : ` di sumber ${activeFilter}.`} Silakan pilih hari atau filter sumber lain di atas.
-          </div>
-        ) : (
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-5 2xl:grid-cols-6">
-            {displayedItems.map((item) => (
-              <AnimeCard
-                key={`${item.source}-${item.id}`}
-                anime={{
-                  id: item.id,
-                  title: item.title,
-                  poster: item.poster,
-                  episodes: item.episode,
-                  latestReleaseDate: null,
-                  releaseDay: null,
-                  type: item.type ?? null,
-                }}
-                source={item.source}
-                releaseTime={item.releaseTime}
-                airStatus={airStatusFor(item, activeDay, today)}
-              />
-            ))}
-          </div>
-        )}
       </section>
     </div>
   );

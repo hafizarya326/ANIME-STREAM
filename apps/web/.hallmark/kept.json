@@ -1,0 +1,53 @@
+﻿{
+  "summary": {
+    "fails": 2,
+    "reflex": 1,
+    "warns": 1,
+    "waived": 0,
+    "rejected": 0,
+    "answered": 0,
+    "dismissed": 0,
+    "notes": 0,
+    "files": 31,
+    "render": "off",
+    "kept": "kept: links 25/38, fields 5/5, handlers 38/43; before 116 FAIL, 9 REFLEX, now 2 FAIL, 1 REFLEX"
+  },
+  "findings": [
+    {
+      "gate": "kept",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": ".hallmark\\before.json",
+      "line": 1,
+      "evidence": "links the page had before and no longer has: { <Link href={`/?source=${source}`} className=\"ΓÇª ΓÅÄ { <Link href={`/browse?source=${source}`} classΓÇª ΓÅÄ { <Link href={`/schedule?source=${source}`} claΓÇª ΓÅÄ { <a href={`/?q=${encodeURIComponent(query)}&soΓÇª ΓÅÄ { <a href={`/?source=${source}`} className=\"btnΓÇª ΓÅÄ { <a href={`/browse?source=${source}`} classNamΓÇª ΓÅÄ { <a href={buildScheduleHref(navSource, activeDΓÇª ΓÅÄ { <div className=\"inline-flex items-center gap-ΓÇª ΓÅÄ { <div className=\"tag bg-accent text-ink font-dΓÇª ΓÅÄ {buildScheduleHref(navSource, activeDay, \"all\")} ΓÅÄ {buildScheduleHref(navSource, activeDay, src.idΓÇª ΓÅÄ {buildSearchScopeHref(query, source, src.id)} ΓÅÄ {item.href}",
+      "fix": "Restore each one, or record it in the stamp: /* Hallmark ┬╖ dropped <item>, <item> ┬╖ <the reason> */"
+    },
+    {
+      "gate": "kept",
+      "grade": "FAIL",
+      "tier": "floor",
+      "file": ".hallmark\\before.json",
+      "line": 1,
+      "evidence": "handlers the page had before and no longer has: onBlurCapture={(e) => { if (!e.currentTarget.coΓÇª ΓÅÄ onClick={() => setIsPaused((p) => !p)} ΓÅÄ onFocusCapture={() => setIsPaused(true)} ΓÅÄ onMouseEnter={() => setIsPaused(true)} ΓÅÄ onMouseLeave={() => setIsPaused(false)}",
+      "fix": "Restore each one, or record it in the stamp: /* Hallmark ┬╖ dropped <item>, <item> ┬╖ <the reason> */"
+    },
+    {
+      "gate": "28b",
+      "grade": "REFLEX",
+      "tier": "reflex",
+      "file": "components\\VideoPlayer.tsx",
+      "line": 338,
+      "evidence": "video without poster",
+      "fix": "Add a poster frame; guard: below the fold and not the LCP"
+    },
+    {
+      "gate": "49",
+      "grade": "WARN",
+      "tier": "floor",
+      "file": "components\\AnimeListWithLoadMore.tsx",
+      "line": 136,
+      "evidence": "long clickable label \"MemuatΓÇª Muat lebih banyak\" without nowrap",
+      "fix": "Shorten the label or set nowrap"
+    }
+  ]
+}
