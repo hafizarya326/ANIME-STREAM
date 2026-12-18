@@ -6,6 +6,7 @@ const oploverzRouter = Router();
 
 oploverzRouter.get("/", oploverzController.getRoot);
 oploverzRouter.get("/home", serverCache(10), oploverzController.getHome);
+oploverzRouter.get("/updates", serverCache(10), oploverzController.getUpdates);
 oploverzRouter.get("/schedule", serverCache(10), oploverzController.getSchedule);
 oploverzRouter.get("/anime", serverCache(10), oploverzController.getAnimeDirectory);
 oploverzRouter.get("/anime/:animeId", serverCache(10), oploverzController.getAnimeDetails);

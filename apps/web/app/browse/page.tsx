@@ -1,3 +1,4 @@
+import { loadCatalog } from "../../lib/catalog";
 import { SlidersHorizontal, X } from "lucide-react";
 import { AnimeListWithLoadMore } from "../../components/AnimeListWithLoadMore";
 import { ErrorState } from "../../components/ErrorState";
@@ -62,7 +63,10 @@ export default async function BrowsePage({ searchParams }: PageProps) {
   const genresResult = filters.genreSupported ? await getGenres(source) : null;
   const genres = genresResult?.data?.genres ?? [];
 
-  const resultsResponse = activeGenre
+  const catalog = activeGenre || activeStatus || activeSort || activeQuery
+    ? null
+    : await loadCatalog({ otakudesu: page, oploverz: page });
+  const resultsResponse = catalog ? { data: null, error: undefined } : activeGenre
     ? await getGenreAnime(source, activeGenre, page, activeSort)
     : await browseAnime(source, {
         status: activeStatus,
@@ -71,7 +75,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
         page,
       });
   const results = resultsResponse.data;
-  const items = results?.items ?? [];
+  const items = catalog?.items ?? results?.items ?? [];
   const pagination: ApiPagination =
     results?.pagination ?? {
       currentPage: page,
@@ -113,7 +117,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
         <SectionHeader
           title={title}
           subtitle={subtitle}
-          action={
+          action={catalog ? undefined :
             <span className="figure text-2xl text-ink">
               {pagination.totalPages ?? items.length}
               <span className="ml-2 font-sans text-sm font-normal text-muted">
@@ -211,9 +215,9 @@ export default async function BrowsePage({ searchParams }: PageProps) {
         )}
 
         <div className="mt-8">
-          {resultsResponse.error && !items.length ? (
+          {(resultsResponse.error || catalog) && !items.length ? (
             <ErrorState
-              message={resultsResponse.error}
+              message={resultsResponse.error ?? "Katalog belum tersedia. Coba muat ulang."}
               action={
                 <a href="/browse" className="btn btn-primary">
                   Muat ulang
@@ -226,9 +230,10 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             </p>
           ) : (
             <AnimeListWithLoadMore
-              key={`browse-${activeGenre ?? ""}-${activeStatus ?? ""}-${activeSort ?? ""}-${activeQuery ?? ""}-${page}`}
+              key={`browse-${catalog ? "all" : "filtered"}-${activeGenre ?? ""}-${activeStatus ?? ""}-${activeSort ?? ""}-${activeQuery ?? ""}-${page}`}
               source={source}
               initialItems={items}
+              catalogPages={catalog?.next}
               initialPagination={pagination}
               mode={activeGenre ? "genre" : "browse"}
               genreId={activeGenre}

@@ -380,20 +380,17 @@ router.get(
           upstream.getJson<any>({
             // Current upstream (wajik-anime-api) has no /kuramanime/ongoing
             // route; its anime directory with status=ongoing is the
-            // equivalent. oploverz has no /ongoing either — /home carries
-            // latestRelease + popularToday lists.
+            // equivalent. Oploverz /home only returns ten recent releases.
             path:
               src === "kuramanime"
                 ? `/${src}/anime`
                 : src === "oploverz"
-                  ? "/oploverz/home"
+                  ? "/oploverz/updates"
                   : `/${src}/ongoing`,
             searchParams:
               src === "kuramanime"
                 ? { status: "ongoing", page }
-                : src === "oploverz"
-                  ? undefined
-                  : { page },
+                : { page },
             source: src,
           }),
         normalizeOngoing,

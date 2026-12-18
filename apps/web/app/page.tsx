@@ -2,15 +2,13 @@ import Link from "next/link";
 import { AnimeCard } from "../components/AnimeCard";
 import { AnimeListWithLoadMore } from "../components/AnimeListWithLoadMore";
 import { ErrorState } from "../components/ErrorState";
-import { FallbackBanner } from "../components/FallbackBanner";
+import { loadCatalog } from "../lib/catalog";
 import { HeroSection } from "../components/HeroSection";
 import { SectionHeader } from "../components/SectionHeader";
 import {
   DEFAULT_SOURCE,
-  getOngoing,
   isValidSource,
   searchAnime,
-  type Pagination as ApiPagination,
   type Source,
 } from "../lib/api";
 import {
@@ -164,42 +162,11 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
   }
 
   // -------------------- UNIFIED PLAYABLE HOMEPAGE MODE --------------------
-  const [otakudesuRes, oploverzRes] = await Promise.allSettled([
-    getOngoing(DEFAULT_SOURCE, page),
-    page === 1 ? getOngoing("oploverz", 1) : Promise.resolve(null),
-  ]);
-
-  const primaryData =
-    otakudesuRes.status === "fulfilled" ? otakudesuRes.value.data : null;
-  const primaryError =
-    otakudesuRes.status === "fulfilled" ? otakudesuRes.value.error : undefined;
-
-  const secondaryData =
-    oploverzRes.status === "fulfilled" && oploverzRes.value
-      ? oploverzRes.value.data
-      : null;
-
-  const collected: PlayableAnimeItem[] = [];
-  for (const item of primaryData?.items ?? []) {
-    if (item.id) collected.push({ ...item, source: DEFAULT_SOURCE });
-  }
-  for (const item of secondaryData?.items ?? []) {
-    if (item.id) collected.push({ ...item, source: "oploverz" });
-  }
-
-  const unifiedItems = mergePlayableItems(collected);
-  const pagination: ApiPagination =
-    primaryData?.pagination ?? {
-      currentPage: page,
-      nextPage: null,
-      hasNextPage: false,
-      totalPages: null,
-    };
+  const catalog = await loadCatalog({ otakudesu: page, oploverz: page });
 
   return (
     <div className="shell discovery">
       {page === 1 && <HeroSection />}
-      {primaryData?.meta && <FallbackBanner meta={primaryData.meta} />}
       <section className="updates">
           <SectionHeader
             title="Episode terbaru"
@@ -210,25 +177,21 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
             }
           />
 
-          {primaryError && unifiedItems.length === 0 ? (
+          {catalog.items.length === 0 ? (
             <ErrorState
-              message={primaryError}
+              message="Katalog belum tersedia. Coba muat ulang."
               action={
                 <a href="/" className="btn btn-primary">
                   Muat ulang halaman
                 </a>
               }
             />
-          ) : unifiedItems.length === 0 ? (
-            <p className="empty-state">
-              Daftar anime belum tersedia saat ini. Muat ulang beberapa saat lagi.
-            </p>
           ) : (
             <AnimeListWithLoadMore
               key={`home-unified-${page}`}
               source={DEFAULT_SOURCE}
-              initialItems={unifiedItems}
-              initialPagination={pagination}
+              initialItems={catalog.items}
+              catalogPages={catalog.next}
               editorial={false}
             />
           )}

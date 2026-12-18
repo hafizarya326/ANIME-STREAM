@@ -1,6 +1,11 @@
 # Kondisi terakhir | 18 Desember 2026
 
-Baseline aplikasi di `main` saat pemeriksaan awal adalah `85d3235`, selaras dengan `origin/main` lokal. Working tree awal bersih.
+## Rilis katalog setelah 85d3235
+
+- Otakudesu ongoing halaman 1–2 memberi 25 judul per halaman lokal tetapi 403 di produksi. Browse tanpa filter juga 403. Oploverz sebelumnya selalu mengulang 10 judul.
+- Ketiga layanan dirilis ulang. Perubahan di controller dan router Oploverz Wajik, `apps/api/src/routes/api.ts`, halaman web beranda dan browse, `AnimeListWithLoadMore.tsx`, `lib/catalog.ts` serta `test/catalog.test.ts`.
+- Chrome produksi dengan unduhan gambar dinonaktifkan untuk menghitung kartu. Beranda 30 hingga 452 tautan unik setelah 15 klik, tombol hilang di akhir. Jelajah 390 px dari 30 ke 60. Detail To Be Hero X menampilkan 26 tautan watch. Playback tidak diuji ulang.
+- TypeScript, 72 tes API dan 2 tes katalog lulus. Jalankan `node --import tsx --test apps/web/test/catalog.test.ts` dari root. Lanjutkan pengujian filter dan pemutar di TODO.
 
 ## Selesai
 
@@ -10,10 +15,6 @@ Baseline aplikasi di `main` saat pemeriksaan awal adalah `85d3235`, selaras deng
 
 ## Kendala terbuka
 
-- Otakudesu pernah mengembalikan 403 untuk katalog dan detail dari Vercel meski pencarian berhasil. Kuramanime ongoing pernah 404 dan Nekokun mengirim daftar kosong. Belum diuji ulang pada sesi dokumentasi.
+- Otakudesu masih menolak sebagian permintaan Vercel. Detail dan filter yang bergantung padanya tetap berisiko. Kuramanime ongoing pernah 404 dan Nekokun mengirim daftar kosong.
 - Upbolt menolak iframe pada Tensei shitara Ken deshita S2 episode 12. Tombol buka tab baru tersedia, keberhasilan pemutaran eksternal belum terverifikasi.
 - Status koneksi Git di dasbor Wajik belum dikonfirmasi setelah permintaan pemutusan membutuhkan konfirmasi. Konfigurasi root menonaktifkan deployment Git.
-
-## Serah terima dokumentasi
-
-Dibuat `AGENTS.md` dan `docs/{PROJECT_CONTEXT,PROGRESS,TODO,DECISIONS,DESIGN_SYSTEM}.md`. Tidak ada perubahan aplikasi atau rilis baru. Pemeriksaan HTTP sesi ini mendapat 200 untuk beranda dengan nama baru, BFF `/health` dan root Wajik. Build, tes backend dan playback tidak diulang. Tidak ada implementasi fitur yang sedang berjalan. Berikutnya lihat [TODO](TODO.md) untuk uji ketahanan katalog dan pemutar.

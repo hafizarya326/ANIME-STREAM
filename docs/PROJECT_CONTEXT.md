@@ -17,7 +17,7 @@ Web memanggil BFF lewat `apps/web/lib/api.ts`. BFF memvalidasi, menyimpan cache 
 ## Web dan API
 
 - `apps/web/app` memuat beranda dan pencarian `/?q=...`, `/browse`, `/schedule`, `/anime/[animeId]` dan `/watch/[episodeId]`. Pertahankan `?source=...` saat berpindah halaman. Komponen ada di `components`, gambar pilihan editor di `public`.
-- `lib/unified.ts` menggabungkan judul Otakudesu dan Oploverz. Jadwal memakai Lendrive dan Kuramanime untuk melengkapi data. Browse memakai sumber default Otakudesu. BFF juga mengenal Nekokun. Samehadaku hanya terpasang di Wajik.
+- Beranda dan Jelajah tanpa filter memakai `lib/catalog.ts` dan `lib/unified.ts`. Setiap pemuatan meminta satu halaman Otakudesu dan hingga tiga halaman Oploverz dengan nomor halaman terpisah. BFF Oploverz ongoing memakai Wajik `/oploverz/updates?page=...` karena `/home` hanya menyediakan 10 rilis. Jelajah berfilter masih memakai Otakudesu. Jadwal memakai Lendrive dan Kuramanime untuk melengkapi data. BFF juga mengenal Nekokun. Samehadaku hanya terpasang di Wajik.
 - Lihat [router BFF](../apps/api/src/routes/api.ts) untuk kontrak GET. Cek kesehatan di `/health` dan `/api/v1/health`. Di bawah `/api/v1/:source/` tersedia `ongoing?page=1`, `search?q=naruto`, `browse`, `genres`, `genre/:genreId`, `schedule`, `anime/:animeId`, `episode/:episodeId`, `server/:serverId` dan `diagnose`. Rute khusus mencakup `/api/v1/nekokun/episode` dan `/api/v1/kuramanime/routes`.
 
 ## Operasi dari root

@@ -142,6 +142,33 @@ const oploverzController = {
     }
   },
 
+  async getUpdates(req: Request, res: Response, next: NextFunction) {
+    try {
+      const page = v.parse(
+        v.pipe(v.string(), v.regex(/^[1-9]\d{0,5}$/), v.transform(Number)),
+        req.query.page ?? "1",
+      );
+      const document = await oploverzScraper.scrapeDOM(
+        `/anime/?order=update&page=${page}`, baseUrl,
+      );
+      const animeList = oploverzParser.parseSearchedAnimes(document);
+      const hasNextPage = document.querySelectorAll("a[href]").some((link) => {
+        const href = link.getAttribute("href") ?? "";
+        return href.startsWith("?") && new URLSearchParams(href).get("page") === String(page + 1);
+      });
+      res.json(setPayload(res, {
+        data: { animeList },
+        pagination: {
+          currentPage: page, totalPages: null,
+          hasPrevPage: page > 1, prevPage: page > 1 ? page - 1 : null,
+          hasNextPage, nextPage: hasNextPage ? page + 1 : null,
+        },
+      }));
+    } catch (error) {
+      next(error);
+    }
+  },
+
   async getAnimeDirectory(req: Request, res: Response, next: NextFunction) {
     try {
       const query = v.parse(oploverzSchema.query.filteredAnimes, req.query);

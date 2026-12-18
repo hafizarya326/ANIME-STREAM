@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { loadCatalog, type CatalogPages } from "../lib/catalog";
 import { mergePlayableItems } from "../lib/unified";
 import { AnimeCard } from "./AnimeCard";
 import {
@@ -20,7 +21,8 @@ interface AnimeListWithLoadMoreProps {
   source: Source;
   query?: string;
   initialItems: ListingAnime[];
-  initialPagination: Pagination;
+  initialPagination?: Pagination;
+  catalogPages?: CatalogPages;
   /** "listing" = ongoing/search (default). "genre" = genre browse. "browse" = status/sort directory. */
   mode?: "listing" | "genre" | "browse";
   genreId?: string;
@@ -32,7 +34,8 @@ export function AnimeListWithLoadMore({
   source,
   query,
   initialItems,
-  initialPagination,
+  initialPagination = { currentPage: 1, nextPage: null, hasNextPage: false, totalPages: null },
+  catalogPages,
   mode = "listing",
   genreId,
   browseQuery,
@@ -45,16 +48,24 @@ export function AnimeListWithLoadMore({
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const hasNext = Boolean(pagination?.hasNextPage) && !loading;
+  const [pages, setPages] = useState(catalogPages);
+  const hasNext = pages ? Object.keys(pages).length > 0 : pagination.hasNextPage;
   const useKomaGrid = editorial && items.length >= 7;
 
   const loadMore = useCallback(async () => {
-    if (loading || !pagination?.hasNextPage) return;
+    if (loading || !hasNext) return;
     const targetPage = pagination.nextPage ?? pagination.currentPage + 1;
 
     setLoading(true);
     setError(null);
     try {
+      if (pages) {
+        const batch = await loadCatalog(pages);
+        setItems(prev => mergePlayableItems([...prev, ...batch.items]));
+        setPages(batch.next);
+        if (batch.retry) setError("Sebagian judul gagal dimuat. Tekan Muat lebih banyak untuk mencoba lagi.");
+        return;
+      }
       const response =
         mode === "browse"
           ? await browseAnime(source, { ...browseQuery, page: targetPage })
@@ -103,7 +114,7 @@ export function AnimeListWithLoadMore({
     } finally {
       setLoading(false);
     }
-  }, [loading, pagination, query, source, mode, genreId, browseQuery]);
+  }, [loading, hasNext, pages, pagination, query, source, mode, genreId, browseQuery]);
 
   return (
     <div className="space-y-6">
@@ -165,7 +176,7 @@ export function AnimeListWithLoadMore({
 
       {!hasNext && !error && (
         <p className="pt-2 text-center text-sm text-muted">
-          Semua judul sudah ditampilkan
+          Tidak ada halaman berikutnya dari sumber yang tersedia
         </p>
       )}
     </div>
