@@ -1,5 +1,11 @@
 # Kondisi terakhir | 18 Desember 2026
 
+## Rilis Ongoing
+
+- Filter lama bernilai kosong. Diperbaiki di controller Oploverz, router API, web lib api/catalog/unified, halaman beranda, browse, detail, watch, komponen AnimeListWithLoadMore dan EpisodeList serta tes katalog. Ketiga layanan dirilis ke Vercel.
+- Chrome 390 px tanpa gambar, beranda 30, Ongoing 43 → 59 → 74 → 86 tautan unik (24 Oploverz dan 62 Lendrive berlabel Info & unduh). Sampel detail kedua sumber menampilkan episode. Satu halaman Lendrive menampilkan 20 tautan unduh. Tidak menguji isi unduhan atau playback. TypeScript, 72 tes API dan 3 tes katalog lulus.
+- Otakudesu masih 403 di produksi. Status mengikuti penyedia dan bisa terlambat diperbarui. Berikutnya cek judul yang belum tersedia dan filter lain.
+
 ## Rilis katalog setelah 85d3235
 
 - Otakudesu ongoing halaman 1–2 memberi 25 judul per halaman lokal tetapi 403 di produksi. Browse tanpa filter juga 403. Oploverz sebelumnya selalu mengulang 10 judul.

@@ -171,9 +171,14 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
           <SectionHeader
             title="Episode terbaru"
             action={
-              <Link href="/browse" className="btn btn-sm btn-ghost">
-                Lihat semua {">"}
-              </Link>
+              <div className="flex flex-wrap items-center gap-2">
+                <Link href="/browse?status=ongoing" className="btn btn-sm btn-primary">
+                  Ongoing
+                </Link>
+                <Link href="/browse" className="btn btn-sm btn-ghost">
+                  Lihat semua {">"}
+                </Link>
+              </div>
             }
           />
 

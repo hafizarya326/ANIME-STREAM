@@ -30,3 +30,21 @@ test("merge duplicate titles and resume a failed middle page without skipping", 
   assert.equal(result.retry, true);
   assert.deepEqual(result.next, { otakudesu: 2, oploverz: 2 });
 });
+
+test("ongoing keeps the streaming source, skips movies and continues Lendrive", async () => {
+  const result = await loadCatalog({ otakudesu: 1, oploverz: 1, lendrive: 1 }, async (source, page = 1, status) => {
+    assert.equal(status, "ongoing");
+    if (source === "otakudesu") return { data: null, status: 403 };
+    const response = success(page, "Anime S2", source === "lendrive");
+    if (source !== "lendrive") return response;
+    const item = response.data.items[0];
+    return { data: { ...response.data, items: [
+      item,
+      { ...item, id: "more", title: "Another series", type: "TV" },
+      { ...item, id: "movie", title: "Movie", type: "Movie" },
+      { ...item, id: "live", title: "Adaptation", type: "Live Action" },
+    ] } };
+  }, true);
+  assert.deepEqual(result.items.map(item => item.source), ["oploverz", "lendrive"]);
+  assert.deepEqual(result.next, { lendrive: 2 });
+});

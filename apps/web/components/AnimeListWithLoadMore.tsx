@@ -60,7 +60,7 @@ export function AnimeListWithLoadMore({
     setError(null);
     try {
       if (pages) {
-        const batch = await loadCatalog(pages);
+        const batch = await loadCatalog(pages, getOngoing, browseQuery?.status === "ongoing");
         setItems(prev => mergePlayableItems([...prev, ...batch.items]));
         setPages(batch.next);
         if (batch.retry) setError("Sebagian judul gagal dimuat. Tekan Muat lebih banyak untuk mencoba lagi.");
@@ -138,6 +138,7 @@ export function AnimeListWithLoadMore({
               key={`${itemSource}-${anime.id}`}
               anime={anime}
               source={itemSource}
+              ribbon={itemSource === "lendrive" ? "Info & unduh" : undefined}
               featured={useKomaGrid && idx === 0}
               sizes={
                 useKomaGrid && idx === 0

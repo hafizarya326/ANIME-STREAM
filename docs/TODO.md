@@ -4,7 +4,7 @@ Usulan berdasarkan [kendala terakhir](PROGRESS.md). Verifikasi ulang sebelum men
 
 ## P1 | Akses katalog dan episode
 
-- [ ] Uji pencarian, detail dan Jelajah berfilter saat Otakudesu gagal. Jangan tampilkan hasil tanpa filter seolah sesuai filter pilihan.
+- [ ] Uji pencarian, genre dan status tamat saat Otakudesu gagal. Cek laporan judul ongoing yang hilang atau sudah tamat terhadap status penyedia.
 - [ ] Uji Blogger, Upbolt dan satu video langsung jika tersedia, di HP serta desktop. Catat apakah waktu video maju, tombol tab baru bekerja dan pesan kegagalan jelas. Hormati pembatasan penyedia.
 
 ## P2 | Keandalan rilis

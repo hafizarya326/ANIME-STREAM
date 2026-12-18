@@ -44,7 +44,7 @@ export async function generateMetadata({
     : `Nonton anime ${title} subtitle Indonesia di YoruverseAnime.`;
 
   return {
-    title: `${title} - Streaming Sub Indo`,
+    title: source === "lendrive" ? `${title} - Daftar episode` : `${title} - Streaming Sub Indo`,
     description,
     openGraph: detail.data?.poster ? { images: [detail.data.poster] } : undefined,
   };
@@ -136,7 +136,7 @@ export default async function AnimeDetailPage({
               className="btn btn-primary w-full"
             >
               <Play className="h-4 w-4 fill-current" aria-hidden="true" />
-              <span>Tonton episode {latestEpisode.episodeNumber ?? "terbaru"}</span>
+              <span>{source === "lendrive" ? "Lihat" : "Tonton"} episode {latestEpisode.episodeNumber ?? "terbaru"}</span>
             </Link>
           )}
 
@@ -148,7 +148,7 @@ export default async function AnimeDetailPage({
               className="btn btn-ghost w-full"
             >
               <Play className="h-4 w-4" aria-hidden="true" />
-              <span>Mulai episode {firstEpisode.episodeNumber ?? "1"}</span>
+              <span>{source === "lendrive" ? "Lihat" : "Mulai"} episode {firstEpisode.episodeNumber ?? "1"}</span>
             </Link>
           )}
         </div>
@@ -219,7 +219,7 @@ export default async function AnimeDetailPage({
         <SectionHeader
           title="Daftar episode"
           jp="各話一覧"
-          subtitle="Pilih episode untuk memutar streaming takarir Bahasa Indonesia."
+          subtitle={source === "lendrive" ? "Pilih episode untuk melihat informasi dan tautan unduhan." : "Pilih episode untuk memutar streaming takarir Bahasa Indonesia."}
           badge={`${anime.episodes.length} episode`}
         />
 

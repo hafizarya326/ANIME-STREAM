@@ -388,7 +388,7 @@ router.get(
                   ? "/oploverz/updates"
                   : `/${src}/ongoing`,
             searchParams:
-              src === "kuramanime"
+              src === "kuramanime" || (src === "oploverz" && req.query.status === "ongoing")
                 ? { status: "ongoing", page }
                 : { page },
             source: src,

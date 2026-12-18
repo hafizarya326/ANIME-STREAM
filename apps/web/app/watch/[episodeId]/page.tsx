@@ -35,6 +35,7 @@ export async function generateMetadata({
   const detail = await getEpisodeDetail(source, decodedId);
 
   const title = detail.data?.title ?? decodedId;
+  if (source === "lendrive") return { title: `${title} - Info episode` };
   return {
     title: `${title} - Streaming Sub Indo`,
     description: `Nonton online ${title} dengan takarir Bahasa Indonesia di YoruverseAnime.`,
@@ -124,19 +125,24 @@ export default async function WatchPage({ params, searchParams }: PageProps) {
 
           {episode.meta && <FallbackBanner meta={episode.meta} />}
 
-          <VideoPlayer
+          {source === "lendrive" && !episode.streaming.url && !episode.streaming.directUrl && !mirrorCount ? (
+            <p className="empty-state">
+              Pemutar tidak tersedia untuk episode ini.
+              {episode.downloads.length > 0 && <a className="ml-2 underline" href="#downloads">Lihat unduhan</a>}
+            </p>
+          ) : <VideoPlayer
             streamUrl={episode.streaming.url}
             directUrl={episode.streaming.directUrl}
             format={episode.streaming.format}
             title={episodeTitle}
             source={source}
             servers={episode.server}
-          />
+          />}
 
           <div className="flex flex-col gap-3 border-t border-line pt-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                {episode.streaming.format && (
+                {episode.streaming.format && episode.streaming.format !== "unknown" && (
                   <Badge variant={episode.streaming.isDirect ? "yellow" : "cyan"}>
                     {episode.streaming.isDirect ? "Stream langsung" : "Embed"}
                   </Badge>
@@ -207,7 +213,7 @@ export default async function WatchPage({ params, searchParams }: PageProps) {
           </section>
         )}
 
-        <section>
+        <section id="downloads">
           <SectionHeader
             title="Unduh episode"
             subtitle="Tautan unduhan alternatif bila tersedia."

@@ -2,20 +2,20 @@ import { getOngoing, isValidSource, type Source } from "./api";
 import { mergePlayableItems, type PlayableAnimeItem } from "./unified";
 
 // Each provider has its own page size and may finish before the other.
-export type CatalogPages = Partial<Record<"otakudesu" | "oploverz", number>>;
+export type CatalogPages = Partial<Record<"otakudesu" | "oploverz" | "lendrive", number>>;
 
-export async function loadCatalog(pages: CatalogPages, fetchPage = getOngoing) {
+export async function loadCatalog(pages: CatalogPages, fetchPage = getOngoing, ongoing = false) {
   const items: PlayableAnimeItem[] = [];
   const next: CatalogPages = {};
   const failures: Source[] = [];
   const batches = await Promise.all(
-    (["otakudesu", "oploverz"] as const).map(async source => {
+    (["otakudesu", "oploverz", "lendrive"] as const).map(async source => {
       const start = pages[source];
-      if (!start) return [];
+      if (!start || (source === "lendrive" && !ongoing)) return [];
       const size = source === "oploverz" ? 3 : 1;
       return Promise.all(Array.from({ length: size }, async (_, offset) => {
         const page = start + offset;
-        return { source, page, result: await fetchPage(source, page) };
+        return { source, page, result: await fetchPage(source, page, ongoing ? "ongoing" : undefined) };
       }));
     }),
   );
@@ -35,7 +35,10 @@ export async function loadCatalog(pages: CatalogPages, fetchPage = getOngoing) {
       delete next[source];
       if (!data.items.length || data.pagination.currentPage !== page) break;
       const actual = isValidSource(data.meta?.actualSource) ? data.meta.actualSource : source;
-      for (const item of data.items) items.push({ ...item, source: actual });
+      for (const item of data.items) {
+        if (ongoing && /^(movie|live action)$/i.test(item.type?.trim() ?? "")) continue;
+        items.push({ ...item, source: actual });
+      }
       if (!data.pagination.hasNextPage) break;
       const cursor = data.pagination.nextPage ?? page + 1;
       if (cursor <= page) break;

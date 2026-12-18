@@ -206,8 +206,8 @@ async function request<T>(path: string, init?: RequestInit): Promise<ApiResult<T
 }
 
 // Unified API calls by source
-export const getOngoing = (source: Source = DEFAULT_SOURCE, page = 1) =>
-  request<OngoingResponse>(`/${source}/ongoing${buildQuery({ page })}`);
+export const getOngoing = (source: Source = DEFAULT_SOURCE, page = 1, status?: "ongoing") =>
+  request<OngoingResponse>(`/${source}/ongoing${buildQuery({ page, status })}`);
 
 export const searchAnime = (source: Source = DEFAULT_SOURCE, q: string, page = 1) =>
   request<SearchResponse>(`/${source}/search${buildQuery({ q, page })}`);

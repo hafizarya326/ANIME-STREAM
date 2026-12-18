@@ -102,7 +102,7 @@ export function EpisodeList({
                 )}
               </span>
               <span className="text-xs font-medium text-muted">
-                {isCurrent ? "Diputar" : "Tonton"}
+                {source === "lendrive" ? (isCurrent ? "Dibuka" : "Lihat") : isCurrent ? "Diputar" : "Tonton"}
               </span>
             </Link>
           );

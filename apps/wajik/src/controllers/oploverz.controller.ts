@@ -148,10 +148,12 @@ const oploverzController = {
         v.pipe(v.string(), v.regex(/^[1-9]\d{0,5}$/), v.transform(Number)),
         req.query.page ?? "1",
       );
+      const ongoing = req.query.status === "ongoing";
       const document = await oploverzScraper.scrapeDOM(
-        `/anime/?order=update&page=${page}`, baseUrl,
+        `/anime/?${ongoing ? "status=ongoing&" : ""}order=update&page=${page}`, baseUrl,
       );
-      const animeList = oploverzParser.parseSearchedAnimes(document);
+      const animeList = oploverzParser.parseSearchedAnimes(document)
+        .filter(card => !ongoing || card.status.trim().toLowerCase() === "ongoing");
       const hasNextPage = document.querySelectorAll("a[href]").some((link) => {
         const href = link.getAttribute("href") ?? "";
         return href.startsWith("?") && new URLSearchParams(href).get("page") === String(page + 1);

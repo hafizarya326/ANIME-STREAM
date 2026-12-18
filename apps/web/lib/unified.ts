@@ -5,9 +5,8 @@ import type { AnimeItem, Source } from "./api";
  * - otakudesu: direct MP4 (cdn.odcloud.net / googlevideo) + working embed mirrors
  * - oploverz: blogger/upbolt embeds and downloads
  *
- * Offline/broken/download-only sources (nekokun, kuramanime, lendrive) are
- * never surfaced as unwatchable links in the catalog. kuramanime & lendrive
- * are queried silently only to enrich missing posters and WIB air times on /schedule.
+ * Lendrive also supplies explicitly marked episode listings on the ongoing
+ * filter. Keep it out of streaming search and below playable sources in merges.
  */
 export const PLAYABLE_SOURCES: Source[] = ["otakudesu", "oploverz"];
 export const ENRICHMENT_SOURCES: Source[] = ["lendrive", "kuramanime"];

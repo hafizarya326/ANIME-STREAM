@@ -63,9 +63,10 @@ export default async function BrowsePage({ searchParams }: PageProps) {
   const genresResult = filters.genreSupported ? await getGenres(source) : null;
   const genres = genresResult?.data?.genres ?? [];
 
-  const catalog = activeGenre || activeStatus || activeSort || activeQuery
+  const ongoing = activeStatus === "ongoing";
+  const catalog = activeGenre || (activeStatus && !ongoing) || activeSort || activeQuery
     ? null
-    : await loadCatalog({ otakudesu: page, oploverz: page });
+    : await loadCatalog({ otakudesu: page, oploverz: page, lendrive: ongoing ? page : undefined }, undefined, ongoing);
   const resultsResponse = catalog ? { data: null, error: undefined } : activeGenre
     ? await getGenreAnime(source, activeGenre, page, activeSort)
     : await browseAnime(source, {
@@ -90,8 +91,10 @@ export default async function BrowsePage({ searchParams }: PageProps) {
       ? `Pencarian “${activeQuery}”`
       : activeStatus === "completed"
         ? "Anime tamat"
-        : "Jelajah katalog";
-  const subtitle = activeGenre
+        : ongoing ? "Anime sedang tayang" : "Jelajah katalog";
+  const subtitle = ongoing && catalog
+    ? "Judul bertanda Info & unduh menyediakan daftar episode dan tautan unduhan jika tersedia. Pemutar belum tentu tersedia."
+    : activeGenre
     ? `Katalog anime bergenre ${genres.find((g) => g.id === activeGenre)?.title ?? activeGenre} siap diputar.`
     : "Telusuri katalog lengkap dari episode pertama hingga tamat berdasarkan genre atau status tayang.";
 
@@ -139,9 +142,8 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             <label className="flex flex-col gap-1.5">
               <span className="text-xs font-medium text-muted">Status tayang</span>
               <select name="status" defaultValue={activeStatus ?? ""} className="field min-w-[160px] text-sm">
-                <option value="">Sedang tayang</option>
+                <option value="">Semua status</option>
                 {filters.statusOptions
-                  .filter((opt) => opt.value !== "ongoing")
                   .map((opt) => (
                     <option key={opt.value} value={opt.value}>
                       {opt.label}
