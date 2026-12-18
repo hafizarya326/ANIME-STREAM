@@ -1,15 +1,9 @@
 # Kondisi terakhir | 18 Desember 2026
 
-## Perapian beranda dan Jelajah
+## Penghapusan integrasi YouTube
 
-- Frontend dirilis ke Vercel. Perubahan di CatalogNav, SiteHeader, app/page.tsx, app/browse/page.tsx dan styles/discovery.css. Hero HP lebih pendek. Filter status sekali ketuk dan tab YouTube terpisah dari poster.
-- Chrome produksi 320, 390, 391 dan 1366 px tanpa luapan navigasi. Beranda 30 kartu, Ongoing 43, YouTube 9 seri. Setelah muat 60 kartu, buka YouTube, buka dan tutup pemutar lalu kembali ke Terbaru, 60 kartu tetap tersedia. TypeScript, lint dan 5 tes web lulus. Belum diuji di perangkat fisik. Lanjutkan cek filter Tamat sesuai TODO.
-
-## Rilis episode resmi YouTube
-
-- Deploy web produksi untuk beranda, Ongoing, pencarian dan detail seri. File di apps/web meliputi tiga page.tsx, OfficialEpisodes, OfficialShelf, lib/official.ts, official-backup.json, styles/discovery.css, test/official.test.ts dan package.json. Lockfile root diperbarui.
-- Kedua feed aktif. Chrome 390 px di produksi memverifikasi waktu maju untuk 23/23 unggahan dari 9 seri, termasuk perpindahan episode. Sampel desktop Muse juga lulus. Pencarian Kubo dan Tensura sesuai. TypeScript, lint dan 5 tes web lulus dengan `node --import tsx --test apps/web/test/*.test.ts` untuk tes.
-- Uji hanya awal video, bukan durasi penuh. Belum diuji di HP fisik atau semua wilayah. Lanjutkan verifikasi saat feed berganti dan cek metadata cadangan sesuai TODO.
+- Web produksi sudah diperbarui. Tab, feed Muse dan Ani-One, komponen OfficialEpisodes dan OfficialShelf, metadata cadangan, tes khusus dan dependensi parser web dihapus. Perubahan lain di CatalogNav, beranda, browse, detail, discovery.css dan lockfile. Pemutar pihak ketiga dari katalog utama tetap ada.
+- TypeScript, lint dan tiga tes katalog lulus. Beranda, Ongoing, pencarian Naruto dan detail Sasaki merespons 200 tanpa bagian YouTube. Pemutaran Blogger episode 11 maju di Chrome. Selanjutnya cek filter Tamat sesuai TODO.
 
 ## Rilis Ongoing
 

@@ -1,5 +1,4 @@
 import { CatalogNav } from "../../components/CatalogNav";
-import { OfficialEpisodes } from "../../components/OfficialEpisodes";
 import { loadCatalog } from "../../lib/catalog";
 import { X } from "lucide-react";
 import { AnimeListWithLoadMore } from "../../components/AnimeListWithLoadMore";
@@ -108,7 +107,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
 
       <section>
         <h1>{title}</h1>
-        <CatalogNav key={activeStatus ?? "all"} browse status={activeStatus} official={<OfficialEpisodes />}>
+        <CatalogNav key={activeStatus ?? "all"} browse status={activeStatus}>
         {ongoing && catalog && <p className="catalog-note">Judul berlabel Info &amp; unduh mungkin tanpa pemutar.</p>}
         {(activeQuery || activeSort || activeGenre) && <a className="chip" href="/browse">Atur ulang filter</a>}
         {/* Genre strip */}

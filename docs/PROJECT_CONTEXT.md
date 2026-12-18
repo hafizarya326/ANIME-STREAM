@@ -16,7 +16,6 @@ Web memanggil BFF lewat `apps/web/lib/api.ts`. BFF memvalidasi, menyimpan cache 
 
 ## Web dan API
 
-- Episode resmi YouTube diambil oleh Next.js langsung dari feed Muse Indonesia dan Ani-One Indonesia. Lihat `apps/web/lib/official.ts` dan `components/OfficialEpisodes.tsx`. Revalidasi 900 detik saat ada permintaan, batas tunggu 4,5 detik per kanal. Jika gagal, `lib/official-backup.json` menyediakan metadata 18 Desember 2026 dengan label cadangan. Tidak ada kunci API. Feed hanya memuat unggahan terakhir.
 
 - Tombol Ongoing membuka `/browse?status=ongoing`. Parameter status diteruskan lewat BFF ongoing ke Wajik Oploverz updates. Lendrive hanya masuk katalog ini sebagai Info & unduh, dengan prioritas di bawah sumber streaming. Status mengikuti penyedia, film dan live action dikecualikan. Pencarian utama tetap khusus sumber streaming.
 
