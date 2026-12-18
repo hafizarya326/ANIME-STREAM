@@ -1,5 +1,6 @@
 "use client";
 
+import { Watchlist } from "./Watchlist";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
 import { Suspense, useEffect, useState } from "react";
@@ -45,7 +46,7 @@ function HeaderContent() {
         <div className="shell masthead__inner">
           <div className="flex items-center gap-8">
             <Link href="/" className="wordmark" aria-label="Anime Stream, beranda">
-              Anime Stream
+              <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff365d" d="M1 31 15 5Q18 0 21 5L35 31H25L18 16 11 31Z"/><path fill="white" d="M15 23v11l9-5.5z"/></svg>Anime<span>Stream</span>
             </Link>
 
             <nav aria-label="Navigasi utama" className="hidden items-center gap-6 md:flex">
@@ -73,7 +74,7 @@ function HeaderContent() {
             </nav>
           </div>
 
-          <div className="flex items-center gap-2 lg:w-full lg:max-w-md">
+          <div className="flex items-center gap-2 lg:w-full lg:max-w-sm">
             <div className="hidden w-full lg:block">
               <SearchBar placeholder="Cari judul anime" />
             </div>
@@ -91,6 +92,7 @@ function HeaderContent() {
                 <Search className="h-5 w-5" aria-hidden="true" />
               )}
             </button>
+          <Watchlist />
           </div>
         </div>
 

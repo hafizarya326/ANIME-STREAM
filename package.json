@@ -4,16 +4,18 @@
   "version": "1.0.0",
   "workspaces": [
     "apps/api",
-    "apps/web"
+    "apps/web",
+    "apps/wajik"
   ],
   "scripts": {
     "dev": "concurrently \"npm run dev --workspace apps/api\" \"npm run dev --workspace apps/web\"",
-    "dev:upstream": "npm run dev --prefix ../wajik-anime-api",
+    "dev:upstream": "npm run dev --workspace apps/wajik",
     "build": "npm run build --workspace apps/api && npm run build --workspace apps/web",
     "lint": "npm run lint --workspace apps/web",
     "format": "npm run format --workspace apps/api"
   },
   "devDependencies": {
-    "concurrently": "^9.0.0"
+    "concurrently": "^9.0.0",
+    "esbuild": "0.28.2"
   }
 }

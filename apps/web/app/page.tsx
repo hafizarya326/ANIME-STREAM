@@ -196,29 +196,16 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
       totalPages: null,
     };
 
-  const featuredAnime =
-    page === 1 && unifiedItems.length > 0 ? unifiedItems[0] : null;
-
   return (
-    <div>
-      {featuredAnime && (
-        <HeroSection
-          anime={featuredAnime}
-          slides={unifiedItems.slice(0, 5)}
-          source={featuredAnime.source}
-        />
-      )}
-
-      <div className="shell space-y-10 pt-8">
-        {primaryData?.meta && <FallbackBanner meta={primaryData.meta} />}
-
-        <section className="section section--tight">
+    <div className="shell discovery">
+      {page === 1 && <HeroSection />}
+      {primaryData?.meta && <FallbackBanner meta={primaryData.meta} />}
+      <section className="updates">
           <SectionHeader
-            title="Tayang musim ini"
-            subtitle="Rilis episode terbaru dengan takarir Bahasa Indonesia siap diputar langsung."
+            title="Episode terbaru"
             action={
               <Link href="/browse" className="btn btn-sm btn-ghost">
-                Jelajah katalog
+                Lihat semua {">"}
               </Link>
             }
           />
@@ -242,11 +229,10 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
               source={DEFAULT_SOURCE}
               initialItems={unifiedItems}
               initialPagination={pagination}
-              editorial={page === 1}
+              editorial={false}
             />
           )}
-        </section>
-      </div>
+      </section>
     </div>
   );
 }

@@ -595,7 +595,7 @@ const defaultEmbedTransport: EmbedTransport = async (url, remainingMs) => {
       signal: controller.signal,
       headers: {
         "User-Agent": BASE_HEADERS["User-Agent"],
-        Referer: "https://otakudesu.blog/",
+        Referer: "https://otakudesu.show/",
       },
     })) as unknown as Response;
   } finally {
@@ -823,14 +823,20 @@ export const normalizeOngoing = (
         "";
       // Recover anime detail slug when home release feeds emit episode-level slugs (e.g. oploverz/home).
       const isEpisodeSlug = /-episode-\d+/i.test(rawSlug) && !itemSlug && !itemId;
-      const id = isEpisodeSlug ? rawSlug.replace(/-episode-\d+.*$/i, "") : rawSlug;
-      if (!id || seenIds.has(id)) continue;
-      seenIds.add(id);
-
       const rawSeriesName =
         typeof item?.seriesName === "string"
           ? item.seriesName.split(/[\t\r\n]+/)[0]?.trim()
           : "";
+      // Oploverz episode links and series pages sometimes spell the same season differently.
+      const episodeSeries = isEpisodeSlug ? rawSlug.replace(/-episode-\d+.*$/i, "") : rawSlug;
+      const seriesSlug = slugify(rawSeriesName);
+      const seasonKey = (slug: string) => slug.replace(/-season-(\d+)$/, "-s$1");
+      const id = isEpisodeSlug && seriesSlug && seasonKey(seriesSlug) === seasonKey(episodeSeries)
+        ? seriesSlug
+        : episodeSeries;
+      if (!id || seenIds.has(id)) continue;
+      seenIds.add(id);
+
       const fallbackTitle = (item?.title || item?.name || "Untitled")
         .replace(/\s+Episode\s+\d+.*$/i, "")
         .trim();

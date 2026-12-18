@@ -1,3 +1,4 @@
+import { SaveButton } from "./Watchlist";
 import Link from "next/link";
 import { SafeImage } from "./SafeImage";
 import type { AnimeItem, Source } from "../lib/api";
@@ -40,7 +41,7 @@ export function AnimeCard({
           />
           {anime.episodes && (
             <span className="poster-card__episode sm:hidden">
-              Ep. {anime.episodes}
+              Ep. {String(anime.episodes).replace(/^ep(?:isode)?\.?\s*/i, "")}
             </span>
           )}
         </div>
@@ -67,7 +68,7 @@ export function AnimeCard({
   }
 
   return (
-    <Link href={href} className="poster-card group">
+    <div className="poster-wrap"><Link href={href} className="poster-card group">
       <div className="poster-card__frame">
         <SafeImage
           src={anime.poster}
@@ -83,7 +84,7 @@ export function AnimeCard({
         )}
 
         {anime.episodes && (
-          <span className="poster-card__episode">Ep. {anime.episodes}</span>
+          <span className="poster-card__episode">Ep. {String(anime.episodes).replace(/^ep(?:isode)?\.?\s*/i, "")}</span>
         )}
       </div>
 
@@ -103,5 +104,7 @@ export function AnimeCard({
         </div>
       </div>
     </Link>
+      <SaveButton compact href={href} title={anime.title} />
+    </div>
   );
 }

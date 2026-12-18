@@ -12,6 +12,7 @@ import assert from "node:assert/strict";
 import dns from "node:dns";
 
 import {
+  normalizeOngoing,
   extractDirectStream,
   isNonPublicIPv6,
   embedConnectLookup,
@@ -692,4 +693,15 @@ describe("extractDirectStream — live network", () => {
       null,
     );
   });
+});
+
+it("resolves season labels only for matching Oploverz episode links", () => {
+  const animeList = [
+    { href: "/alpha-s2-episode-1/", seriesName: "Alpha Season 2" },
+    { href: "/beta-season-2-episode-2/", seriesName: "Beta S2" },
+    { href: "/gamma-s2-episode-1/", seriesName: "Gamma Season 3" },
+    { slug: "delta-s2", seriesName: "Delta Season 2" },
+  ];
+  const result = normalizeOngoing({ data: { latestRelease: { animeList } } });
+  assert.deepEqual(result.items.map(x => x.id), ["alpha-season-2", "beta-s2", "gamma-s2", "delta-s2"]);
 });

@@ -61,6 +61,7 @@ app.use(
 );
 
 const port = Number(process.env.PORT || 3002);
-app.listen(port, () => {
+export default app;
+if (!process.env.VERCEL) app.listen(port, () => {
   console.log(`API BFF listening on http://localhost:${port}`);
 });

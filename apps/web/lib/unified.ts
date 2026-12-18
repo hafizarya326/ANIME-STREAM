@@ -27,18 +27,28 @@ export interface PlayableAnimeItem extends AnimeItem {
 export const normalizeTitleKey = (title: string): string =>
   title
     .toLowerCase()
+    // Completed series often include an episode range in the catalog title.
+    .replace(/\(\s*(?:episode|ep\.?)\s*\d+\s*[-\u2013\u2014]\s*\d+\s*\)/g, " ")
     .replace(/\((uncen|dual subs|sub indo|subtitle indonesia)\)/gi, "")
     .replace(/\b(subtitle indonesia|sub indo)\b/gi, "")
     .replace(/[^a-z0-9]+/g, " ")
-    .trim();
+    .trim()
+    .replace(/\bs\s*0*(\d+)\b/g, "season $1")
+    // Known alternate catalog titles. Keep season and part suffixes intact.
+    .replace(/^blue box(?= |$)/, "ao no hako")
+    .replace(/^overgeared(?= |$)/, "tempal item no chikara")
+    .replace(/^the laid off cheat granting mage enjoys a second lease on life( chii fuyo)?(?= |$)/, "chii fuyo");
 
 export const mergePlayableItems = <T extends AnimeItem & { source: Source }>(
   entries: T[],
 ): T[] => {
   const byTitle = new Map<string, T>();
 
+  const seenIds = new Set<string>();
   for (const entry of entries) {
-    if (!entry.id) continue;
+    const identity = entry.source + ":" + entry.id;
+    if (!entry.id || seenIds.has(identity)) continue;
+    seenIds.add(identity);
     const key = normalizeTitleKey(entry.title) || `${entry.source}:${entry.id}`;
     const existing = byTitle.get(key);
 

@@ -12,3 +12,6 @@ yarn.lock
 # Local backup folders
 _backup-2026-11-03/
 _backup-2026-11-04/
+
+.deploy/
+.vercel/

@@ -2,6 +2,7 @@
 
 import { useCallback, useState } from "react";
 import { Loader2 } from "lucide-react";
+import { mergePlayableItems } from "../lib/unified";
 import { AnimeCard } from "./AnimeCard";
 import {
   browseAnime,
@@ -37,7 +38,9 @@ export function AnimeListWithLoadMore({
   browseQuery,
   editorial = false,
 }: AnimeListWithLoadMoreProps) {
-  const [items, setItems] = useState<ListingAnime[]>(initialItems ?? []);
+  const [items, setItems] = useState(() =>
+    mergePlayableItems(initialItems.map(item => ({ ...item, source: item.source ?? source }))),
+  );
   const [pagination, setPagination] = useState<Pagination>(initialPagination);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -87,13 +90,10 @@ export function AnimeListWithLoadMore({
         return;
       }
 
-      setItems((prev) => {
-        const seen = new Set(prev.map((item) => item.id));
-        const fresh = incoming
-          .filter((item) => item.id && !seen.has(item.id))
-          .map<ListingAnime>((item) => ({ ...item, source }));
-        return [...prev, ...fresh];
-      });
+      setItems(prev => mergePlayableItems([
+        ...prev,
+        ...incoming.map(item => ({ ...item, source })),
+      ]));
     } catch (err) {
       setError(
         err instanceof Error
