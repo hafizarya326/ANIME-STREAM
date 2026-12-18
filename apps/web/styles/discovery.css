@@ -18,11 +18,12 @@ body {font-family:var(--font-body)}
 .masthead form .btn {position:absolute;clip-path:inset(50%);width:1px;min-width:0;padding:0}
 .masthead form .btn:focus {position:static;clip-path:none;width:auto;padding-inline:12px}
 .library,.arrows button,.pin {display:grid;place-items:center;width:42px;height:42px;flex:none;border-radius:50%;border:1px solid #ffffff26;background:#191a22;position:relative}
+@media(max-width:1023px){.mobile-search {display:grid;place-items:center;width:42px;height:42px;border-radius:50%;border:1px solid #ffffff26;background:#191a22}}
 .library b {position:absolute;right:-4px;top:-4px;background:#ed1849;border-radius:20px;font-size:11px;padding:1px 5px}
 .saved-list {background:#171922;color:white;border-radius:18px;padding:24px;width:min(420px,92vw);margin:auto}
 .saved-list::backdrop {background:#000a;backdrop-filter:blur(6px)}
 .saved-list div {display:flex;align-items:center;justify-content:space-between;gap:20px;padding:12px 0;border-bottom:1px solid #ffffff24}
-.saved-list h2,.updates h2 {font-size:26px;font-weight:750;letter-spacing:-.7px}
+.saved-list h2 {font-size:26px;font-weight:750;letter-spacing:-.7px}
 .saved-list p {margin-top:18px;color:#ccc}
 .saved-list a:hover {color:#ff5376}
 .spot {position:relative;isolation:isolate;overflow:hidden;border-radius:24px;background:#12141e;min-height:clamp(430px,34vw,510px);display:flex;align-items:center;padding:48px 4% 74px}
@@ -44,10 +45,6 @@ body {font-family:var(--font-body)}
 .switcher button:after {content:"";display:block;height:7px;width:7px;background:#ffffff70;border-radius:8px}
 .switcher button[aria-pressed=true]:after {width:30px;background:#ff375c}
 .arrows {right:3%}
-.updates {margin:36px 0 60px}
-.updates .section-head {border:0;padding:0;margin-bottom:20px;align-items:center}
-.updates h2 {border-left:5px solid #ff345c;padding-left:12px}
-.updates .section-head a {border:0;color:#ff5575;background:transparent;padding:0;font-weight:600}
 .poster-grid {gap:24px 18px}
 .poster-wrap {position:relative;min-width:0}
 .poster-card__frame {border:0;border-radius:15px;aspect-ratio: .71}
@@ -60,24 +57,18 @@ body {font-family:var(--font-body)}
   :root {--header-h:64px}
   .wordmark {font-size:19px}
   .wordmark svg {width:27px;margin-right:5px}
-  .spot {min-height:485px;border-radius:17px;padding:210px 18px 66px;align-items:flex-end}
+  .spot {min-height:408px;border-radius:17px;padding:158px 18px 60px;align-items:flex-end}
   .spot-art {bottom:36%;background-position:50% center}
   .spot:after {background:linear-gradient(0deg,#13151e 37%,transparent 77%)}
   .spot h1 {font-size:clamp(27px,8.5vw,42px);margin:10px 0}
-  .spot p {max-width:100%;font-size:14px;margin:12px 0 18px}
+  .spot p {max-width:100%;font-size:14px;margin:10px 0 15px;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}
   .facts {font-size:12px;gap:6px}
   .start-show,.save-show {padding-inline:10px;gap:5px;font-size:13px;flex:1;justify-content:center;height:44px;white-space:nowrap}
   .arrows,.switcher {bottom:12px}
   .arrows button {width:36px;height:36px}
-  .updates {margin-top:24px}
-  .updates h2 {font-size:20px;padding-left:8px}
-  .updates .section-head {gap:4px;margin-bottom:14px}
-  .updates .section-head a {font-size:12px}
   .poster-grid {gap:18px 12px}
 }
 
-.updates .space-y-6 > .border-b {display:none}
-.updates .space-y-6 > .poster-grid {margin-top:0}
 .official {margin:30px 0;min-width:0;max-width:100%}
 .official-head,.official-controls,.official-out,.official-cover span {display:flex;align-items:center;gap:8px}
 .official-head {justify-content:space-between;margin-bottom:14px}
@@ -100,3 +91,39 @@ body {font-family:var(--font-body)}
 .official-episodes button {display:block;width:100%;text-align:left;border-top:1px solid var(--color-rule);padding:12px 16px;font-size:14px}
 .official-episodes button[aria-pressed=true] {background:var(--color-paper-2);border-left:4px solid var(--color-accent)}
 @media(max-width:550px){.official-controls {display:none}.official-card {flex-basis:72%}}
+
+.catalog-view {margin:18px 0 48px;min-width:0}
+.catalog-nav {display:flex;align-items:center;gap:30px;border-bottom:1px solid #ffffff20;margin-bottom:24px}
+.catalog-nav > * {position:relative;display:inline-flex;align-items:center;justify-content:center;gap:7px;min-height:54px;font-weight:650;font-size:17px;color:#a7a9b6;white-space:nowrap}
+.catalog-nav > :is([aria-current], [aria-pressed=true], :hover) {color:#fff}
+.catalog-nav > :is([aria-current], [aria-pressed=true])::after {content:"";position:absolute;inset:auto 0 -1px;height:3px;background:#ff4167;border-radius:4px}
+.catalog-nav .catalog-all {margin-left:auto;font-size:15px;color:#ff5376;gap:2px}
+.catalog-nav [aria-pressed=true] svg {color:#ff4167}
+.discovery .catalog-view .space-y-6 > .border-b {display:none}
+.catalog-view .space-y-6 > .poster-grid {margin-top:0}
+.browse-page h1 {font-size:clamp(25px,3vw,36px);font-weight:750;letter-spacing:-.035em;line-height:1.15}
+.browse-page .catalog-view {margin-top:8px}
+.browse-page .catalog-nav {margin-bottom:16px}
+.browse-page .space-y-6 > .border-b {padding:0 0 16px;border:none}
+.browse-page .figure {font-family:inherit;font-size:16px;line-height:1.4;font-weight:650}
+.catalog-note {color:var(--color-muted);font-size:14px;margin-bottom:12px}
+.official-grid .official {margin:0}
+.official-grid .official-controls {display:none}
+.official-grid .official-rail {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 18px;padding:0;overflow:visible}
+.official-grid .official-head h2 {font-size:19px}
+.official-grid .official-card {min-width:0}
+.official-grid .official-card strong {min-height:2.7em}
+@media(max-width:1023px){.official-grid .official-rail {grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:700px){
+  .catalog-view {margin-top:10px}
+  .catalog-nav {justify-content:space-between;gap:8px;margin-bottom:18px}
+  .catalog-nav > *,.catalog-nav .catalog-all {font-size:14px;min-height:48px;gap:4px;margin:0}
+  .catalog-nav .catalog-all {gap:0}
+  .official-grid .official-rail {grid-template-columns:repeat(2,minmax(0,1fr));gap:18px 12px}
+  .official-grid .official-card strong {font-size:14px;margin-top:7px}
+  .official-grid .official-cover {border-radius:10px}
+  .official-grid .official-cover span {font-size:11px;bottom:5px;left:5px;padding:3px 6px;gap:4px}
+  .official-grid .official small {font-size:12px}
+  .catalog-note {font-size:13px}
+}
+@media(max-width:370px){.catalog-nav > *,.catalog-nav .catalog-all {font-size:13px}.catalog-nav svg {display:none}}

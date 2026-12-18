@@ -1,10 +1,11 @@
+import { CatalogNav } from "../../components/CatalogNav";
 import { OfficialEpisodes } from "../../components/OfficialEpisodes";
 import { loadCatalog } from "../../lib/catalog";
-import { SlidersHorizontal, X } from "lucide-react";
+import { X } from "lucide-react";
 import { AnimeListWithLoadMore } from "../../components/AnimeListWithLoadMore";
 import { ErrorState } from "../../components/ErrorState";
 import { FallbackBanner } from "../../components/FallbackBanner";
-import { SectionHeader } from "../../components/SectionHeader";
+
 import {
   DEFAULT_SOURCE,
   browseAnime,
@@ -90,21 +91,9 @@ export default async function BrowsePage({ searchParams }: PageProps) {
     ? `Genre: ${genres.find((g) => g.id === activeGenre)?.title ?? activeGenre}`
     : activeQuery
       ? `Pencarian “${activeQuery}”`
-      : activeStatus === "completed"
-        ? "Anime tamat"
-        : ongoing ? "Anime sedang tayang" : "Jelajah katalog";
-  const subtitle = ongoing && catalog
-    ? "Judul bertanda Info & unduh menyediakan daftar episode dan tautan unduhan jika tersedia. Pemutar belum tentu tersedia."
-    : activeGenre
-    ? `Katalog anime bergenre ${genres.find((g) => g.id === activeGenre)?.title ?? activeGenre} siap diputar.`
-    : "Telusuri katalog lengkap dari episode pertama hingga tamat berdasarkan genre atau status tayang.";
-
-  const hasActiveFilter = Boolean(
-    activeGenre || activeStatus || activeSort || activeQuery,
-  );
-
+      : "Jelajah anime";
   return (
-    <div className="shell space-y-8 pb-8 pt-6 md:pt-8">
+    <div className="shell browse-page space-y-8 pb-8 pt-6 md:pt-8">
       {(results?.meta || genresResult?.data?.meta) && (
         <FallbackBanner
           meta={
@@ -118,68 +107,10 @@ export default async function BrowsePage({ searchParams }: PageProps) {
       )}
 
       <section>
-        <SectionHeader
-          title={title}
-          subtitle={subtitle}
-          action={catalog ? undefined :
-            <span className="figure text-2xl text-ink">
-              {pagination.totalPages ?? items.length}
-              <span className="ml-2 font-sans text-sm font-normal text-muted">
-                {pagination.totalPages ? "halaman" : "judul"}
-              </span>
-            </span>
-          }
-        />
-
-        {/* Status & search controls */}
-        <form
-          action="/browse"
-          method="get"
-          className="flex flex-wrap items-end gap-3 border-y border-line py-4"
-        >
-          {activeGenre && <input type="hidden" name="genre" value={activeGenre} />}
-
-          {!activeGenre && filters.statusOptions.length > 0 && (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted">Status tayang</span>
-              <select name="status" defaultValue={activeStatus ?? ""} className="field min-w-[160px] text-sm">
-                <option value="">Semua status</option>
-                {filters.statusOptions
-                  .map((opt) => (
-                    <option key={opt.value} value={opt.value}>
-                      {opt.label}
-                    </option>
-                  ))}
-              </select>
-            </label>
-          )}
-
-          {filters.searchCombinesWithFilters && !activeGenre && (
-            <label className="flex flex-col gap-1.5">
-              <span className="text-xs font-medium text-muted">Kata kunci</span>
-              <input
-                type="text"
-                name="q"
-                defaultValue={activeQuery}
-                placeholder="Cari judul…"
-                className="field w-52 text-sm"
-              />
-            </label>
-          )}
-
-          <button type="submit" className="btn btn-primary btn-sm">
-            <SlidersHorizontal className="h-3.5 w-3.5" aria-hidden="true" />
-            <span>Terapkan filter</span>
-          </button>
-
-          {hasActiveFilter && (
-            <a href="/browse" className="btn btn-sm btn-ghost">
-              <X className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Atur ulang</span>
-            </a>
-          )}
-        </form>
-
+        <h1>{title}</h1>
+        <CatalogNav key={activeStatus ?? "all"} browse status={activeStatus} official={<OfficialEpisodes />}>
+        {ongoing && catalog && <p className="catalog-note">Judul berlabel Info &amp; unduh mungkin tanpa pemutar.</p>}
+        {(activeQuery || activeSort || activeGenre) && <a className="chip" href="/browse">Atur ulang filter</a>}
         {/* Genre strip */}
         {filters.genreSupported && genres.length > 0 && (
           <div className="border-b border-line py-5 space-y-3">
@@ -217,8 +148,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
           </div>
         )}
 
-        {ongoing && catalog && page === 1 && <OfficialEpisodes />}
-        <div className="mt-8">
+        <div>
           {(resultsResponse.error || catalog) && !items.length ? (
             <ErrorState
               message={resultsResponse.error ?? "Katalog belum tersedia. Coba muat ulang."}
@@ -245,6 +175,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
             />
           )}
         </div>
+        </CatalogNav>
       </section>
     </div>
   );

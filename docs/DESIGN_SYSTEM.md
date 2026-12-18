@@ -10,7 +10,7 @@ Pertahankan identitas katalog gelap dengan poster dan ilustrasi anime sebagai fo
 
 ## Komposisi dan perilaku
 
-- OfficialShelf menampilkan thumbnail YouTube 16:9 dalam baris horizontal. Gunakan geser di HP dan panah di desktop. Dialog memuat pemutar, tautan ke YouTube, daftar episode dan tombol tutup. Hapus iframe saat dialog ditutup.
+- CatalogNav menempatkan poster tepat setelah hero. Di beranda dan Jelajah, tab YouTube membuka grid thumbnail 16:9 dengan 2 kolom di HP, 3 mulai 701 px dan 4 mulai 1024 px. Pencarian dan detail tetap memakai baris horizontal OfficialShelf. Dialog memuat pemutar, tautan ke YouTube, daftar episode dan tombol tutup. Hapus iframe saat dialog ditutup.
 
 - Gunakan SiteHeader, SearchBar, HeroSection, AnimeCard, Watchlist, EpisodeList dan VideoPlayer. Pertahankan pencarian dengan pintasan `/`, fokus keyboard, label tombol ikon, status tersimpan dan jalan keluar saat embed gagal.
 - Hero memakai gambar dengan lapisan gelap untuk keterbacaan, judul, fakta singkat, aksi pilih episode dan simpan. Poster berasio lebar/tinggi 0,71 dengan radius 15 px dan informasi episode di kiri bawah.

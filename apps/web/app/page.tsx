@@ -1,3 +1,4 @@
+import { CatalogNav } from "../components/CatalogNav";
 import { OfficialEpisodes } from "../components/OfficialEpisodes";
 import Link from "next/link";
 import { AnimeCard } from "../components/AnimeCard";
@@ -169,22 +170,7 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
   return (
     <div className="shell discovery">
       {page === 1 && <HeroSection />}
-      {page === 1 && <OfficialEpisodes />}
-      <section className="updates">
-          <SectionHeader
-            title="Episode terbaru"
-            action={
-              <div className="flex flex-wrap items-center gap-2">
-                <Link href="/browse?status=ongoing" className="btn btn-sm btn-primary">
-                  Ongoing
-                </Link>
-                <Link href="/browse" className="btn btn-sm btn-ghost">
-                  Lihat semua {">"}
-                </Link>
-              </div>
-            }
-          />
-
+      <CatalogNav official={<OfficialEpisodes />}>
           {catalog.items.length === 0 ? (
             <ErrorState
               message="Katalog belum tersedia. Coba muat ulang."
@@ -203,7 +189,7 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
               editorial={false}
             />
           )}
-      </section>
+      </CatalogNav>
     </div>
   );
 }

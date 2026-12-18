@@ -84,7 +84,7 @@ function HeaderContent() {
               onClick={() => setSearchOpen((v) => !v)}
               aria-label={searchOpen ? "Tutup pencarian" : "Cari anime"}
               aria-expanded={searchOpen}
-              className="grid h-11 w-11 shrink-0 place-items-center rounded-control border border-control bg-paper-2 text-ink transition-colors hover:border-ink lg:hidden"
+              className="mobile-search lg:hidden"
             >
               {searchOpen ? (
                 <X className="h-5 w-5" aria-hidden="true" />
