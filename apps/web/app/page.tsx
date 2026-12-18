@@ -1,3 +1,4 @@
+import { OfficialEpisodes } from "../components/OfficialEpisodes";
 import Link from "next/link";
 import { AnimeCard } from "../components/AnimeCard";
 import { AnimeListWithLoadMore } from "../components/AnimeListWithLoadMore";
@@ -106,10 +107,11 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
 
     return (
       <div className="shell space-y-10 pb-8 pt-6 md:pt-8">
+        <OfficialEpisodes query={query} />
         <section>
           <SectionHeader
             title={`Hasil pencarian “${query}”`}
-            subtitle="Judul anime dengan episode dan streaming aktif siap diputar."
+            subtitle="Hasil dari katalog utama."
             action={
               <Link href="/" className="btn btn-sm btn-ghost">
                 Kembali ke beranda
@@ -128,7 +130,7 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
             />
           ) : searchResults.length === 0 ? (
             <p className="empty-state">
-              Tidak ada anime yang cocok untuk “{query}”. Coba kata kunci judul
+              Tidak ada hasil dari katalog utama yang cocok untuk “{query}”. Coba kata kunci judul
               Jepang atau Inggris yang lebih singkat.
             </p>
           ) : (
@@ -167,6 +169,7 @@ export default async function AnimeHomePage({ searchParams }: PageProps) {
   return (
     <div className="shell discovery">
       {page === 1 && <HeroSection />}
+      {page === 1 && <OfficialEpisodes />}
       <section className="updates">
           <SectionHeader
             title="Episode terbaru"

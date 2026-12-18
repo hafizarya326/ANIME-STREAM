@@ -1,5 +1,11 @@
 # Kondisi terakhir | 18 Desember 2026
 
+## Rilis episode resmi YouTube
+
+- Deploy web produksi untuk beranda, Ongoing, pencarian dan detail seri. File di apps/web meliputi tiga page.tsx, OfficialEpisodes, OfficialShelf, lib/official.ts, official-backup.json, styles/discovery.css, test/official.test.ts dan package.json. Lockfile root diperbarui.
+- Kedua feed aktif. Chrome 390 px di produksi memverifikasi waktu maju untuk 23/23 unggahan dari 9 seri, termasuk perpindahan episode. Sampel desktop Muse juga lulus. Pencarian Kubo dan Tensura sesuai. TypeScript, lint dan 5 tes web lulus dengan `node --import tsx --test apps/web/test/*.test.ts` untuk tes.
+- Uji hanya awal video, bukan durasi penuh. Belum diuji di HP fisik atau semua wilayah. Lanjutkan verifikasi saat feed berganti dan cek metadata cadangan sesuai TODO.
+
 ## Rilis Ongoing
 
 - Filter lama bernilai kosong. Diperbaiki di controller Oploverz, router API, web lib api/catalog/unified, halaman beranda, browse, detail, watch, komponen AnimeListWithLoadMore dan EpisodeList serta tes katalog. Ketiga layanan dirilis ke Vercel.

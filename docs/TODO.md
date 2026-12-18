@@ -9,6 +9,8 @@ Usulan berdasarkan [kendala terakhir](PROGRESS.md). Verifikasi ulang sebelum men
 
 ## P2 | Keandalan rilis
 
+- [ ] Periksa kesegaran metadata cadangan YouTube saat rilis. Bila perlu riwayat lengkap per seri, evaluasi playlist resmi dan pencocokan judul Indonesia dengan judul Jepang. Uji pembatasan wilayah dan perangkat fisik.
+
 - [ ] Verifikasi konfigurasi Git proyek Wajik dan alias produksi sebelum mengubah alur rilis. Periksa isi staging agar file lama tidak ikut terunggah.
 - [ ] Lengkapi tes katalog dengan regresi navigasi episode dan validasi poster. Pisahkan bukti tes lokal dari hasil penyedia langsung.
 - [ ] Perbarui README lama untuk nama YoruverseAnime, tiga workspace dan rujukan ke DEPLOY.md.

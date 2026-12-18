@@ -1,3 +1,4 @@
+import { OfficialEpisodes } from "../../components/OfficialEpisodes";
 import { loadCatalog } from "../../lib/catalog";
 import { SlidersHorizontal, X } from "lucide-react";
 import { AnimeListWithLoadMore } from "../../components/AnimeListWithLoadMore";
@@ -216,6 +217,7 @@ export default async function BrowsePage({ searchParams }: PageProps) {
           </div>
         )}
 
+        {ongoing && catalog && page === 1 && <OfficialEpisodes />}
         <div className="mt-8">
           {(resultsResponse.error || catalog) && !items.length ? (
             <ErrorState

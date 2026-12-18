@@ -1,3 +1,4 @@
+import { OfficialEpisodes } from "../../../components/OfficialEpisodes";
 import Link from "next/link";
 import type { Metadata } from "next";
 import { Play, Star } from "lucide-react";
@@ -215,6 +216,7 @@ export default async function AnimeDetailPage({
         </div>
       </div>
 
+      <OfficialEpisodes exact={anime.title} />
       <section>
         <SectionHeader
           title="Daftar episode"

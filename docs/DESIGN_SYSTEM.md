@@ -10,6 +10,8 @@ Pertahankan identitas katalog gelap dengan poster dan ilustrasi anime sebagai fo
 
 ## Komposisi dan perilaku
 
+- OfficialShelf menampilkan thumbnail YouTube 16:9 dalam baris horizontal. Gunakan geser di HP dan panah di desktop. Dialog memuat pemutar, tautan ke YouTube, daftar episode dan tombol tutup. Hapus iframe saat dialog ditutup.
+
 - Gunakan SiteHeader, SearchBar, HeroSection, AnimeCard, Watchlist, EpisodeList dan VideoPlayer. Pertahankan pencarian dengan pintasan `/`, fokus keyboard, label tombol ikon, status tersimpan dan jalan keluar saat embed gagal.
 - Hero memakai gambar dengan lapisan gelap untuk keterbacaan, judul, fakta singkat, aksi pilih episode dan simpan. Poster berasio lebar/tinggi 0,71 dengan radius 15 px dan informasi episode di kiri bawah.
 - Grid poster mulai 2 kolom, 3 pada 640 px, 4 pada 1024 px, 6 mulai 1100 px mengikuti override discovery. Pada lebar hingga 700 px, tinggi header berubah dari 76 ke 64 px, wordmark dari 23 ke 19 px dan konten hero berada di bawah gambar.
