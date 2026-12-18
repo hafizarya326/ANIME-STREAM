@@ -45,8 +45,8 @@ function HeaderContent() {
       <header className="masthead">
         <div className="shell masthead__inner">
           <div className="flex items-center gap-8">
-            <Link href="/" className="wordmark" aria-label="Anime Stream, beranda">
-              <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff365d" d="M1 31 15 5Q18 0 21 5L35 31H25L18 16 11 31Z"/><path fill="white" d="M15 23v11l9-5.5z"/></svg>Anime<span>Stream</span>
+            <Link href="/" className="wordmark" aria-label="YoruverseAnime, beranda">
+              <svg width="34" height="34" viewBox="0 0 36 36" aria-hidden="true"><path fill="#ff365d" d="M1 31 15 5Q18 0 21 5L35 31H25L18 16 11 31Z"/><path fill="white" d="M15 23v11l9-5.5z"/></svg>Yoruverse<span>Anime</span>
             </Link>
 
             <nav aria-label="Navigasi utama" className="hidden items-center gap-6 md:flex">

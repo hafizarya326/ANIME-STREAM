@@ -37,7 +37,7 @@ export async function generateMetadata({
   const title = detail.data?.title ?? decodedId;
   return {
     title: `${title} - Streaming Sub Indo`,
-    description: `Nonton online ${title} dengan takarir Bahasa Indonesia di ANIME-STREAM.`,
+    description: `Nonton online ${title} dengan takarir Bahasa Indonesia di YoruverseAnime.`,
   };
 }
 

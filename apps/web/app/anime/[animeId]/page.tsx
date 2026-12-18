@@ -41,7 +41,7 @@ export async function generateMetadata({
   const title = detail.data?.title ?? decodedId;
   const description = detail.data?.synopsis
     ? detail.data.synopsis.slice(0, 160)
-    : `Nonton anime ${title} subtitle Indonesia di ANIME-STREAM.`;
+    : `Nonton anime ${title} subtitle Indonesia di YoruverseAnime.`;
 
   return {
     title: `${title} - Streaming Sub Indo`,

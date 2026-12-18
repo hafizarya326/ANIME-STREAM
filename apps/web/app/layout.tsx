@@ -21,13 +21,13 @@ const bodyFont = Zen_Kaku_Gothic_New({
 
 export const metadata: Metadata = {
   title: {
-    default: "ANIME-STREAM | Nonton Anime Sub Indo",
-    template: "%s | ANIME-STREAM",
+    default: "YoruverseAnime | Nonton Anime Sub Indo",
+    template: "%s | YoruverseAnime",
   },
   description:
     "Platform streaming anime subtitle Indonesia dengan multi-source upstream (Otakudesu, Kuramanime, Oploverz), pemutar HLS/MP4, dan penjadwalan rilis mingguan.",
   keywords: [
-    "anime stream",
+    "YoruverseAnime",
     "nonton anime",
     "anime sub indo",
     "otakudesu",

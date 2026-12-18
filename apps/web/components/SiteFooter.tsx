@@ -6,7 +6,7 @@ export function SiteFooter() {
       <div className="shell">
         <div className="footer__mast">
           <div className="space-y-3">
-            <div className="footer__wordmark">Anime Stream</div>
+            <div className="footer__wordmark">YoruverseAnime</div>
             <p className="max-w-md text-sm leading-relaxed text-muted">
               Platform streaming anime subtitle Indonesia dengan pemutar langsung
               dan jadwal rilis mingguan dalam zona waktu WIB.
@@ -22,7 +22,7 @@ export function SiteFooter() {
         </div>
 
         <div className="footer__colophon">
-          <p>© {new Date().getFullYear()} ANIME-STREAM. Katalog terkurasi otomatis untuk pemutaran langsung.</p>
+          <p>© {new Date().getFullYear()} YoruverseAnime. Katalog terkurasi otomatis untuk pemutaran langsung.</p>
           <p>Pintasan pemutar: Space, F, M</p>
         </div>
       </div>
