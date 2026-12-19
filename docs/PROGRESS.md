@@ -1,4 +1,9 @@
-# Kondisi terakhir | 18 Desember 2026
+# Kondisi terakhir | 19 Desember 2026
+
+## Tautan footer
+
+- `apps/web/components/SiteFooter.tsx` menambahkan profil GitHub hafizarya326, repo ANIME-STREAM dan Instagram hafizpratama326.
+- Lint dan TypeScript web lulus. Render HTML lokal mengonfirmasi ketiga URL dengan target tab baru dan rel noopener noreferrer. Berikutnya periksa tampilan HP dan desktop saat rilis web ke Vercel.
 
 ## Penghapusan integrasi YouTube
 
